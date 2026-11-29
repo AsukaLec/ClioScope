@@ -1,0 +1,88 @@
+import { chromium } from '@playwright/test'
+import assert from 'node:assert/strict'
+
+const base = process.env.HISTORY_MIRROR_URL || 'http://127.0.0.1:8000'
+const browser = await chromium.launch({ executablePath: process.env.HISTORY_MIRROR_BROWSER || undefined, headless: true })
+const errors = []
+try {
+  const page = await browser.newPage({ viewport:{ width:1440,height:900 } })
+  page.on('pageerror', error => errors.push(error.message))
+  page.on('console', message => { if (message.type()==='error') errors.push(message.text()) })
+  const open = async (path,heading) => {
+    const response = await page.goto(base+path)
+    assert.equal(response?.status(),200)
+    await page.getByRole('heading',{name:heading,exact:true}).first().waitFor()
+  }
+  await open('/','史镜')
+  await page.getByText('24,387',{exact:true}).waitFor()
+  await page.getByRole('link',{name:/苏氏（眉山）/}).click()
+  await page.getByRole('link',{name:'查看谱系'}).click()
+  await page.getByRole('img',{name:'按代际排布的家族成员图'}).waitFor()
+  await page.getByText(/成员文字列表/).click()
+  await page.getByRole('button',{name:/蘇軾.*第 5 代/}).click()
+  await page.getByRole('button',{name:'查看证据 E618'}).click()
+  await page.getByRole('complementary',{name:'证据侧栏'}).getByText('cnkgraph《苏洵年谱》').waitFor()
+  await page.keyboard.press('Escape')
+  await page.getByRole('link',{name:'打开人物档案'}).click()
+  await page.getByRole('heading',{name:'仕宦时间线'}).waitFor()
+  await open('/events/E:wutai_1079','乌台诗案')
+  await page.getByRole('button',{name:/时间重叠/}).click()
+  await open('/text','文本入戏')
+  await page.getByRole('button',{name:'填入乌台诗案示例'}).click()
+  await page.getByRole('button',{name:'识别候选'}).click()
+  await page.getByRole('button',{name:'确认并关联'}).click()
+  await page.getByRole('link',{name:'进入角色推演'}).click()
+  await page.getByRole('button',{name:'生成叙事'}).click()
+  await page.locator('.claim.inference').first().waitFor()
+  await page.locator('.claim.fact').first().waitFor()
+  await page.getByRole('button',{name:'考据',exact:true}).click()
+  await page.getByRole('button',{name:'生成叙事'}).click()
+  await page.locator('.claim.fact').first().waitFor()
+  await page.getByRole('button',{name:'架空',exact:true}).click()
+  await page.getByRole('button',{name:'生成叙事'}).click()
+  await page.locator('.claim.fiction').first().waitFor()
+  const download = page.waitForEvent('download')
+  await page.getByRole('button',{name:'导出 Markdown'}).click()
+  assert.equal((await download).suggestedFilename(),'史镜叙事.md')
+  await page.getByRole('button',{name:'保存到工坊'}).click()
+  await page.getByRole('link',{name:'打开工坊草稿'}).click()
+  await page.getByRole('heading',{name:'创作工坊'}).waitFor()
+  await open('/compare?ids=F%3A61b7bf0a79','家族对比')
+  await page.getByPlaceholder('输入家族名称').fill('韩氏')
+  await page.locator('.picker-results button').first().click()
+  await page.getByRole('heading',{name:'指标对照'}).waitFor()
+  await open('/consort','外戚与仕宦')
+  await page.getByText(/外戚样本仅 3 家/).waitFor()
+  await open('/quality','数据质量')
+  await page.getByRole('heading',{name:'首批扩族复核'}).waitFor()
+  await open('/roshomon?event_id=E%3Awutai_1079','罗生门')
+  await page.getByRole('button',{name:'生成叙事'}).click()
+  await page.locator('.claim.inference').first().waitFor()
+  await open('/chronicle?family_id=F%3A61b7bf0a79','家族编年')
+  await page.getByText('第 5 代',{exact:true}).waitFor()
+  await open('/dialogue?person_id=3767','人物对谈')
+  await page.getByLabel('要问的问题').fill('你如何看待乌台诗案？')
+  await page.getByRole('button',{name:'发送问题'}).click()
+  await page.locator('.chat .claim.fact').first().waitFor()
+  await open('/counterfactual?event_id=E%3Awutai_1079','如果线')
+  await page.getByLabel('改变一个条件').fill('苏轼未被贬黄州')
+  await page.getByRole('button',{name:'生成叙事'}).click()
+  await page.locator('.claim.fiction').first().waitFor()
+  await open('/network?person_id=3767','社会关系网络')
+  await page.getByRole('img',{name:'人物关系网络图'}).waitFor()
+  await page.setViewportSize({width:375,height:812})
+  for(const [path,heading] of [
+    ['/','史镜'],['/families','家族档案'],['/families/F:61b7bf0a79','苏氏（眉山）'],
+    ['/persons/3767','蘇軾'],['/events','事件库'],['/events/E:wutai_1079','乌台诗案'],['/text','文本入戏'],
+  ]) {
+    await open(path,heading)
+    await page.waitForLoadState('networkidle')
+    const width=await page.evaluate(()=>document.documentElement.scrollWidth)
+    assert.ok(width<=375,path+' at 375px overflowed to '+width)
+  }
+  assert.deepEqual(errors,[])
+  process.stdout.write('Desktop walkthrough, exports, evidence drawer, and seven 375px pages passed.\n')
+} finally {
+  await browser.close()
+}
+
