@@ -425,13 +425,22 @@ async def provider(task,request,bundle,key):
                 raise HTTPException(503,"DeepSeek 服务不可用") from err
             except (ValueError,TypeError,KeyError,IndexError,ValidationError):
                 continue
-    raise HTTPException(502,"DeepSeek 输出未通过叙事协议校验")
+    fallback = mock(task,request,bundle)
+    fallback["warnings"] = list(dict.fromkeys([
+        *fallback.get("warnings",[]),
+        "真实模型输出未通过叙事协议校验，已回退到本地模板。",
+    ]))
+    return fallback
 
 async def deepseek_json(client,key,system,context,max_tokens):
     base = os.environ.get("DEEPSEEK_BASE_URL","https://api.deepseek.com").rstrip("/")
-    model = os.environ.get("DEEPSEEK_MODEL","deepseek-chat")
+    model = os.environ.get("DEEPSEEK_MODEL","deepseek-flash")
     payload = dict(model=model,messages=[dict(role="system",content=system),dict(role="user",content=context)],
                    response_format={"type":"json_object"},max_tokens=max_tokens)
+    # Flash is a thinking model by default; disable thinking for structured,
+    # latency-sensitive JSON responses. Legacy deepseek-chat rejects this field.
+    if model.startswith(("deepseek-flash","deepseek-v4")):
+        payload["thinking"] = {"type":"disabled"}
     response = await client.post(base+"/chat/completions",json=payload,headers={"Authorization":f"Bearer {key}"})
     response.raise_for_status()
     return json.loads(response.json()["choices"][0]["message"]["content"])
@@ -444,7 +453,7 @@ async def story(task: str, request: Story):
     key = os.environ.get("DEEPSEEK_API_KEY","").strip()
     if not key:
         return mock(task,request,bundle)
-    cache_key = (task,request.model_dump_json(),os.environ.get("DEEPSEEK_MODEL","deepseek-chat"))
+    cache_key = (task,request.model_dump_json(),os.environ.get("DEEPSEEK_MODEL","deepseek-flash"))
     stamp = time.monotonic()
     cacheable = not any([request.question,request.change,request.scene_goal,request.focus])
     if cacheable and cache_key in CACHE and stamp-CACHE[cache_key][0]<600:

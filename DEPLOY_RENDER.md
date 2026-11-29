@@ -83,7 +83,7 @@ git push -u origin main
 6. 在 Environment 填：
    - `DEEPSEEK_API_KEY` = 你的线上 key；
    - `DEEPSEEK_BASE_URL` = `https://api.deepseek.com`；
-   - `DEEPSEEK_MODEL` = `deepseek-chat`；
+   - `DEEPSEEK_MODEL` = `deepseek-flash`；
    - `AI_RATE_LIMIT_PER_HOUR` = `60`；
    - `APP_BASIC_AUTH_USER` = 组内用户名；
    - `APP_BASIC_AUTH_PASS` = 组内密码（不要用弱密码）。

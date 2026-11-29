@@ -98,7 +98,7 @@ handoff/
 ```bash
 DEEPSEEK_API_KEY=...
 DEEPSEEK_BASE_URL=https://api.deepseek.com
-DEEPSEEK_MODEL=deepseek-chat
+DEEPSEEK_MODEL=deepseek-flash
 DATABASE_PATH=./data/research_db.sqlite
 ```
 

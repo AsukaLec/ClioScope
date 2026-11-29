@@ -22,7 +22,7 @@ DeepSeek 使用 OpenAI-compatible API：
 
 ```bash
 DEEPSEEK_BASE_URL=https://api.deepseek.com
-DEEPSEEK_MODEL=deepseek-chat
+DEEPSEEK_MODEL=deepseek-flash
 DEEPSEEK_API_KEY=...
 ```
 
