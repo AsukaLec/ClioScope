@@ -189,8 +189,11 @@ export function Events() {
     <Pager data={d} onPage={p=>{const next=new URLSearchParams(params);next.set('page',String(p));setParams(next)}}/></>}</Data></>
 }
 type Participant = Person & { role:string; role_weight:number; certainty:number; evidence:string }
+type TemporalCandidate = Person & { family_label:string; dynasty:string; office:string; start_year:number|null; end_year:number|null;
+  tier_label?:string|null; central?:number; best_year?:number|null; score?:number; overlap:number }
 type LinkedFamily = Family & { score:number; level:string; best_year?:number }
-interface EventDetailData { event:Event; participants:Participant[]; families:Record<Level,LinkedFamily[]>; evidence:Evidence[]; warnings:string[]; sources:string[] }
+interface EventDetailData { event:Event; participants:Participant[]; temporal_candidates:TemporalCandidate[];
+  families:Record<Level,LinkedFamily[]>; evidence:Evidence[]; warnings:string[]; sources:string[] }
 export function EventDetail() {
   const {id=''} = useParams()
   const state = useData<EventDetailData>('/events/'+enc(id))
@@ -219,6 +222,15 @@ export function EventDetail() {
     </article>)}</div>:<div className="empty-guide"><Empty>未收录明确的直接参与者。</Empty>
       <p>这不等于无人参与，只说明事件参与者表没有登记。可以查看下方向“时间重叠”候选家族：它表示家族成员的任职窗口与事件时间窗相交，可能提供线索，但不能当作参与证据。</p>
       {!!d.families.temporal.length && <button className="primary" onClick={()=>setLevel('temporal')}>查看 {d.families.temporal.length} 个时间重叠候选</button>}</div>}</Section>
+    {!d.participants.length && !!d.temporal_candidates.length && <Section title="时间窗人物候选 · 不等于参与">
+      <p className="muted">下列人物来自“时间重叠”家族，且其任职窗口与事件窗口相交；这是检索线索，不是 event_participant 的参与记录。</p>
+      <Table items={d.temporal_candidates} itemKey={x=>x.person_id} columns={[
+        ['人物',x=><Link to={'/persons/'+x.person_id}>{x.name}</Link>],
+        ['家族',x=>x.family_label],
+        ['任职',x=>x.office],
+        ['任职时间',x=>years(x.start_year,x.end_year)],
+        ['重叠',x=>percent(x.overlap)],
+      ]}/></Section>}
     <Section title="关联家族"><Warnings items={d.warnings}/><LevelTabs active={level} onPick={setLevel}
       counts={{direct:d.families.direct.length,network:d.families.network.length,temporal:d.families.temporal.length}}/>
       <Table items={d.families[level]} itemKey={f=>f.family_id} columns={[[ '家族',familyLink],['朝代',f=>f.dynasty],

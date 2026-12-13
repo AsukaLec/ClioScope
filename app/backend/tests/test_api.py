@@ -125,6 +125,15 @@ def test_quality_events_expose_temporal_candidates():
     assert data["items"]
     assert all("temporal_count" in row and "network_count" in row for row in data["items"])
 
+def test_temporal_candidates_are_not_participants():
+    data = request("GET","/events/E:sui_tang_keju_605").json()
+    assert data["participants"] == []
+    assert data["families"]["temporal"]
+    assert data["temporal_candidates"]
+    candidate = data["temporal_candidates"][0]
+    assert {"person_id","office","start_year","end_year","overlap"} <= set(candidate)
+    assert candidate["overlap"] >= 0.25
+
 @pytest.mark.parametrize(("task","body"),[
     ("role-inference",dict(mode="inference",event_id=WUTAI,person_id=3767)),
     ("role-inference",dict(mode="evidence",event_id=WUTAI,person_id=3767)),

@@ -314,6 +314,36 @@ def event_participants(eid: str, page: Page = 1, page_size: Size = 20):
     items = participants(eid)
     return dict(items=items[(page-1)*page_size:page*page_size],total=len(items),page=page,page_size=page_size)
 
+def temporal_candidates(eid, limit=24):
+    """People whose substantive posting overlaps the event window.
+
+    These are explicitly candidates, never event participants. Direct
+    participants are excluded; one best-overlapping posting per person is kept.
+    """
+    q = """SELECT m.person_id,m.name,m.family_id,f.label AS family_label,f.dynasty,
+                  p.office,p.start_year,p.end_year,p.tier_label,p.central,
+                  fe.best_year,fe.score,
+                  MIN(1.0,(MIN(COALESCE(p.end_year,p.start_year),COALESCE(e.end_year,e.start_year))
+                    -MAX(p.start_year,e.start_year)+1)*1.0
+                    /MAX(1,COALESCE(p.end_year,p.start_year)-p.start_year+1)) AS overlap
+           FROM event e
+           JOIN family_event fe ON fe.event_id=e.event_id AND fe.level='时间重叠'
+           JOIN family f ON f.family_id=fe.family_id
+           JOIN family_member m ON m.family_id=fe.family_id
+           JOIN posting p ON p.person_id=m.person_id
+           WHERE e.event_id=? AND p.substantive=1 AND p.start_year IS NOT NULL
+             AND MIN(COALESCE(p.end_year,p.start_year),COALESCE(e.end_year,e.start_year))
+                 >= MAX(p.start_year,e.start_year)
+             AND NOT EXISTS(SELECT 1 FROM event_participant ep
+                            WHERE ep.event_id=e.event_id AND ep.person_id=m.person_id)
+           ORDER BY overlap DESC,p.start_year,m.person_id LIMIT 200"""
+    best = {}
+    for row in rows(q, (eid,)):
+        best.setdefault(row["person_id"], row)
+        if len(best) >= limit:
+            break
+    return list(best.values())
+
 @api.get("/events/{eid}")
 def event_detail(eid: str):
     e = event_record(eid)
@@ -321,6 +351,7 @@ def event_detail(eid: str):
                   JOIN family_quality q USING(family_id) WHERE event_id=? ORDER BY score DESC,fe.family_id""",(eid,))
     groups = {key:[r for r in linked if r["level"] == value] for key,value in LEVELS.items()}
     return dict(event=e, participants=participants(eid), families=groups,
+                temporal_candidates=temporal_candidates(eid),
                 evidence=rows("SELECT * FROM text_evidence WHERE event_id=? ORDER BY evidence_id",(eid,)),
                 sources=[r["source"] for r in rows("SELECT source FROM event_source WHERE event_id=? ORDER BY source",(eid,))],
                 counts={key+"_families":len(value) for key,value in groups.items()}, warnings=[EVENT_WARNING])
