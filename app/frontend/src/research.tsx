@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { enc, query, useData, type Branch, type Event, type Evidence, type Family, type Page, type Person, type Posting, type Relation, type Stats } from './api'
-import { Bars, Breadcrumb, Data, Empty, EvidenceItems, Field, Guide, Head, levels, Metrics, number, Pager, percent, Section, Table, Tag, Tier, Warnings, eventHref, familyHref, years, type Column } from './ui'
+import { Bars, Breadcrumb, Data, Empty, EvidenceItems, Field, Guide, Head, levels, Metrics, number, Pager, percent, Ref, Section, Table, Tag, Tier, Warnings, eventHref, familyHref, years, type Column } from './ui'
 
 const statsPath = '/stats/overview'
 const familyLink = (f: Pick<Family,'family_id'|'label'>) => <Link to={familyHref(f.family_id)}>{f.label}</Link>
@@ -191,9 +191,11 @@ export function Events() {
 type Participant = Person & { role:string; role_weight:number; certainty:number; evidence:string }
 type TemporalCandidate = Person & { family_label:string; dynasty:string; office:string; start_year:number|null; end_year:number|null;
   tier_label?:string|null; central?:number; best_year?:number|null; score?:number; overlap:number }
+type EvidenceCandidate = Person & { family_label:string; evidence_id:number; source_title:string; quote:string;
+  quote_type:string; confidence?:number|null; status:string }
 type LinkedFamily = Family & { score:number; level:string; best_year?:number }
 interface EventDetailData { event:Event; participants:Participant[]; temporal_candidates:TemporalCandidate[];
-  families:Record<Level,LinkedFamily[]>; evidence:Evidence[]; warnings:string[]; sources:string[] }
+  evidence_candidates:EvidenceCandidate[]; families:Record<Level,LinkedFamily[]>; evidence:Evidence[]; warnings:string[]; sources:string[] }
 export function EventDetail() {
   const {id=''} = useParams()
   const state = useData<EventDetailData>('/events/'+enc(id))
@@ -222,6 +224,14 @@ export function EventDetail() {
     </article>)}</div>:<div className="empty-guide"><Empty>未收录明确的直接参与者。</Empty>
       <p>这不等于无人参与，只说明事件参与者表没有登记。可以查看下方向“时间重叠”候选家族：它表示家族成员的任职窗口与事件时间窗相交，可能提供线索，但不能当作参与证据。</p>
       {!!d.families.temporal.length && <button className="primary" onClick={()=>setLevel('temporal')}>查看 {d.families.temporal.length} 个时间重叠候选</button>}</div>}</Section>
+    {!d.participants.length && !!d.evidence_candidates.length && <Section title="文献提到的关联人物 · 待确认">
+      <p className="muted">这些人物在文本证据中与事件同时出现，但 event_participant 没有登记其参与。引用是线索，不是直接参与；需要人工确认角色。</p>
+      <div className="card-grid">{d.evidence_candidates.map(c=><article className="paper" key={c.person_id}>
+        <h3><Link to={'/persons/'+c.person_id}>{c.name}</Link></h3>
+        <p>{c.quote}</p>
+        <small>{c.family_label} · {c.source_title} · {c.quote_type}</small>
+        <div className="actions"><Ref id={c.evidence_id}/><Tag>{c.status}</Tag></div>
+      </article>)}</div></Section>}
     {!d.participants.length && !!d.temporal_candidates.length && <Section title="时间窗人物候选 · 不等于参与">
       <p className="muted">下列人物来自“时间重叠”家族，且其任职窗口与事件窗口相交；这是检索线索，不是 event_participant 的参与记录。</p>
       <Table items={d.temporal_candidates} itemKey={x=>x.person_id} columns={[

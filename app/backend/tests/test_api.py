@@ -134,6 +134,14 @@ def test_temporal_candidates_are_not_participants():
     assert {"person_id","office","start_year","end_year","overlap"} <= set(candidate)
     assert candidate["overlap"] >= 0.25
 
+def test_evidence_candidates_are_explicitly_unconfirmed():
+    data = request("GET","/events/E:song_qianchun_1165").json()
+    assert data["participants"] == []
+    assert data["evidence_candidates"]
+    candidate = data["evidence_candidates"][0]
+    assert {"person_id","evidence_id","source_title","quote","status"} <= set(candidate)
+    assert candidate["status"] == "待确认"
+
 @pytest.mark.parametrize(("task","body"),[
     ("role-inference",dict(mode="inference",event_id=WUTAI,person_id=3767)),
     ("role-inference",dict(mode="evidence",event_id=WUTAI,person_id=3767)),

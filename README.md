@@ -49,7 +49,7 @@ app/.venv/Scripts/python.exe -m pytest app/backend/tests -q
 
 改完前端并重新构建后，重启后端即可查看。开发时可在后端运行期间另开终端执行 `npm.cmd --prefix app/frontend run dev`，访问 [Vite 开发页](http://localhost:5173/)。
 
-浏览器验收使用 Playwright。将 PowerShell 的 `HISTORY_MIRROR_BROWSER` 环境变量设为本机 Chrome 或 Chromium 的可执行文件路径，然后在服务运行时执行 `npm.cmd --prefix app/frontend run smoke`。此前通过了 50 项后端测试、生产构建、浏览器演示及 7 个页面的 375px 布局检查。
+浏览器验收使用 Playwright。将 PowerShell 的 `HISTORY_MIRROR_BROWSER` 环境变量设为本机 Chrome 或 Chromium 的可执行文件路径，然后在服务运行时执行 `npm.cmd --prefix app/frontend run smoke`。此前通过了 51 项后端测试、生产构建、浏览器演示及 7 个页面的 375px 布局检查。
 
 ## 包内目录
 

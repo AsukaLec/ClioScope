@@ -344,13 +344,42 @@ def temporal_candidates(eid, limit=24):
             break
     return list(best.values())
 
+def evidence_candidates(eid, limit=12):
+    """People named in text evidence for an event but absent from participants.
+
+    This is a separate, explicitly unconfirmed layer: the quote may mention the
+    person in the event context without recording a role. It must not be
+    promoted to event_participant automatically.
+    """
+    q = """SELECT e.evidence_id,e.person_id,m.name,m.family_id,f.label AS family_label,
+                  e.source_title,e.quote,e.quote_type,e.confidence
+           FROM text_evidence e
+           JOIN family_member m ON m.person_id=e.person_id
+           JOIN family f ON f.family_id=m.family_id
+           WHERE e.event_id=? AND e.person_id IS NOT NULL
+             AND NOT EXISTS(SELECT 1 FROM event_participant p
+                            WHERE p.event_id=e.event_id AND p.person_id=e.person_id)
+           ORDER BY COALESCE(e.confidence,0) DESC,e.evidence_id"""
+    result, seen = [], set()
+    for row in rows(q, (eid,)):
+        if row["person_id"] in seen:
+            continue
+        seen.add(row["person_id"])
+        quote = (row["quote"] or "").strip()
+        if len(quote) > 360:
+            quote = quote[:360].rsplit("。", 1)[0] + "…"
+        result.append(dict(row, quote=quote, status="待确认"))
+        if len(result) >= limit:
+            break
+    return result
+
 @api.get("/events/{eid}")
 def event_detail(eid: str):
     e = event_record(eid)
     linked = rows("""SELECT fe.*,f.label,f.dynasty,q.tier FROM family_event fe JOIN family f USING(family_id)
                   JOIN family_quality q USING(family_id) WHERE event_id=? ORDER BY score DESC,fe.family_id""",(eid,))
     groups = {key:[r for r in linked if r["level"] == value] for key,value in LEVELS.items()}
-    return dict(event=e, participants=participants(eid), families=groups,
+    return dict(event=e, participants=participants(eid), evidence_candidates=evidence_candidates(eid), families=groups,
                 temporal_candidates=temporal_candidates(eid),
                 evidence=rows("SELECT * FROM text_evidence WHERE event_id=? ORDER BY evidence_id",(eid,)),
                 sources=[r["source"] for r in rows("SELECT source FROM event_source WHERE event_id=? ORDER BY source",(eid,))],
