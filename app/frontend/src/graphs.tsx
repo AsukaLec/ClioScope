@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import cytoscape, { type Core, type ElementDefinition } from 'cytoscape'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { enc, query, useData, type Branch, type Family, type Page, type Person, type Relation } from './api'
-import { Breadcrumb, Data, Empty, Field, Head, Pager, Picker, Ref, Section, Table, Tag, Warnings, familyHref } from './ui'
+import { Breadcrumb, Data, Empty, Field, Guide, Head, Pager, Picker, Ref, Section, Table, Tag, Warnings, familyHref } from './ui'
 
 function Graph({ elements, onNode, onEdge, label, download = false }: {
   elements: ElementDefinition[]; onNode: (id:string)=>void; onEdge?: (id:string)=>void; label:string; download?:boolean
@@ -96,6 +96,12 @@ function TreeRecord({id}:{id:string}) {
   },[tree.value])
   return <><Breadcrumb to={familyHref(id)}>{family.value?.family.label ?? '家族档案'}</Breadcrumb>
     <Head title="家族谱系" lead="按代际与房支查阅成员，点击节点打开人物资料。"/>
+    <Guide title="怎么用 · 家族谱系" steps={[
+      '节点按数据库代际排列；颜色和标签区分官员、女性和有直接事件的人物。',
+      '连线只画已导入的父子关系（来自 CBDB KIN_DATA），不按姓氏或代际猜测。',
+      '可以调起始代际、显示跨度、房支，或只看官员。',
+      '点节点看人物摘要；展开下方成员列表，可在长家族中快速定位。',
+    ]} example="苏氏（眉山）：第 0–6 代 → 苏轼 → 人物档案"/>
     <div className="filter">
       <Field label="起始代际"><input type="number" value={first} placeholder={String(tree.value?.first_generation ?? 0)}
         onChange={e=>{setFirst(e.target.value);setPicked('')}}/></Field>
@@ -150,6 +156,12 @@ export function Network() {
   const active=relationGroups.find(([id])=>'edge-'+id===edge || String(id)===node)?.[1]
   function selectPerson(id:string) {setPerson(id);setPage(1);setEdge('');setNode('')}
   return <><Head title="社会关系网络" lead="从一个人物出发，查阅同僚、荐举、姻亲与其他关系记录。"/>
+    <Guide title="怎么用 · 社会关系" steps={[
+      '先选中心人物；也可以先选家族，再从家族成员下拉中挑人。',
+      '点节点查看该人物的关系来源；点连线查看一类关系的明细。',
+      '“最少关系记录”可以过滤只有单条记录的弱关系。',
+      '关系来自数据库记录，不等同于政治同盟；需要回到证据原文判断。',
+    ]} example="苏轼 → 苏辙 / 王安石 / 黄庭坚 → 关系来源"/>
     <div className="filter"><Picker kind="persons" value={person} onPick={selectPerson}/>
       <Picker kind="families" value={family} onPick={id=>{setFamily(id);selectPerson('')}}/>
       {people.value && <Field label="从家族成员中选择"><select value={person} onChange={e=>selectPerson(e.target.value)}><option value="">请选择</option>
@@ -169,4 +181,3 @@ export function Network() {
       <Pager data={d} onPage={p=>{setPage(p);setNode('');setEdge('')}}/></>}</Data>
   </>
 }
-

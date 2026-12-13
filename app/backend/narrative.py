@@ -36,10 +36,12 @@ class Body(BaseModel):
 
 class TextParse(Body):
     text: str = Field(min_length=1, max_length=20000)
+    source_title: str = Field("", max_length=200)
     max_candidates: int = Field(10, ge=1, le=50)
 
 class TextLink(Body):
     text: str = Field("", max_length=20000)
+    source_title: str = Field("", max_length=200)
     person_ids: list[int] = Field(default_factory=list, max_length=50)
     event_ids: list[str] = Field(default_factory=list, max_length=50)
 
@@ -131,11 +133,13 @@ async def parse(body: TextParse):
     if not text:
         raise HTTPException(400,"请输入古籍文本")
     result = await asyncio.to_thread(parse_text,text,body.max_candidates)
+    result["source_title"] = body.source_title.strip()
     key = os.environ.get("DEEPSEEK_API_KEY","").strip()
     if not key:
         return result
+    source = body.source_title.strip() or "未提供"
     instruction = ("从给定古文提取人名，返回 JSON 对象 {\"persons\":[\"原文人名\"]}。"
-                   "仅提取原样出现的姓名或别名，不要附会历史人物，不返回 ID，最多 50 个。")
+                   f"史料来源：{source}。仅提取原样出现的姓名或别名，不要附会历史人物，不返回 ID，最多 50 个。")
     try:
         async with SPACE, httpx.AsyncClient(timeout=30.0) as client:
             raw = await deepseek_json(client, key, instruction, json.dumps({"text":text},ensure_ascii=False), 1500)
@@ -195,6 +199,7 @@ def link(body: TextLink):
     for item in evidence_for(None,ids):
         evidence[item["evidence_id"]] = item
     return dict(families=[family_record(fid) for fid in family_ids], persons=people,events=events,paths=paths,
+                source_title=body.source_title.strip(),
                 evidence=list(evidence.values())[:100],warnings=[EVENT_WARNING])
 
 def build_bundle(task, request):
@@ -466,4 +471,3 @@ async def story(task: str, request: Story):
         if len(CACHE)>128:
             CACHE.popitem(last=False)
     return result
-

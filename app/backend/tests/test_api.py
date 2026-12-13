@@ -100,15 +100,30 @@ def test_search_accepts_both_scripts():
         hits = request("GET","/search",params={"q":name}).json()
         assert 3767 in [x["person_id"] for x in hits["persons"]]
 
+def test_suggest_and_empty_picker_defaults():
+    for kind,field in (("families","families"),("persons","persons"),("events","events")):
+        data = request("GET","/suggest",params={"kind":kind,"limit":6}).json()
+        assert data[field] and len(data[field]) <= 6
+    assert request("GET","/suggest",params={"kind":"events","limit":6}).json()["events"][0]["event_id"]
+
 def test_parse_and_link():
-    result = request("POST","/text/parse",json={"text":"元丰二年，苏东坡遇乌台诗案。有一人曰甄无籍，叩门。"}).json()
+    result = request("POST","/text/parse",json={"text":"元丰二年，苏东坡遇乌台诗案。有一人曰甄无籍，叩门。",
+                                                 "source_title":"《宋史·苏轼传》"}).json()
     assert 3767 in {x["person_id"] for x in result["persons"]}
     assert WUTAI in {x["event_id"] for x in result["events"]}
     assert "甄无籍" in {x["text"] for x in result["unlinked"]}
-    linked = request("POST","/text/link",json=dict(person_ids=[3767],event_ids=[WUTAI])).json()
+    assert result["source_title"] == "《宋史·苏轼传》"
+    linked = request("POST","/text/link",json=dict(person_ids=[3767],event_ids=[WUTAI],
+                                                    source_title="《宋史·苏轼传》")).json()
     assert linked["evidence"] and linked["paths"][0]["level"] == "直接参与"
+    assert linked["source_title"] == "《宋史·苏轼传》"
     oversized = request("POST","/text/parse",json={"text":"字"*20001})
     assert oversized.status_code == 400
+
+def test_quality_events_expose_temporal_candidates():
+    data = request("GET","/quality/events").json()
+    assert data["items"]
+    assert all("temporal_count" in row and "network_count" in row for row in data["items"])
 
 @pytest.mark.parametrize(("task","body"),[
     ("role-inference",dict(mode="inference",event_id=WUTAI,person_id=3767)),
@@ -194,4 +209,3 @@ def test_expansion_membership_and_review_coverage():
     result = request("GET","/quality/overview").json()
     assert len(result["expansion"]) == 50
     assert sum(row["event_coverage"].get("direct_confirmed",0)>0 for row in result["expansion"]) == 2
-

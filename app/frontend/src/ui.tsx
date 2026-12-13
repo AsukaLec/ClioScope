@@ -25,6 +25,15 @@ export function Head({ title, lead, children }: { title: string; lead?: string; 
   return <header className="page-head"><div><h1>{title}</h1>{lead && <p>{lead}</p>}</div>
     {children && <div className="actions">{children}</div>}</header>
 }
+export function Guide({ title = '使用方法', steps, example, open = false, children }: {
+  title?: string; steps: ReactNode[]; example?: ReactNode; open?: boolean; children?: ReactNode
+}) {
+  return <details className="paper guide" open={open}><summary>{title}</summary>
+    <ol>{steps.map((step, index) => <li key={index}>{step}</li>)}</ol>
+    {example && <div className="guide-example"><span>示例</span><p>{example}</p></div>}
+    {children}
+  </details>
+}
 export function Section({ title, children, action }: { title: string; children: ReactNode; action?: ReactNode }) {
   return <section className="section"><div className="section-head"><h2>{title}</h2>{action}</div>{children}</section>
 }
@@ -108,28 +117,33 @@ export function Picker({ kind, value, onPick, clear = true }: { kind: Kind; valu
   const [input,setInput] = useState('')
   const [label,setLabel] = useState('')
   const [term,setTerm] = useState('')
+  const [focused,setFocused] = useState(false)
   const id = useId()
   useEffect(() => {
     const timer = setTimeout(() => setTerm(input.trim()),180)
     return () => clearTimeout(timer)
   },[input])
-  const data = useData<Search>(term ? '/search'+query({q:term}) : null)
+  const data = useData<Search>(term ? '/search'+query({q:term})
+    : !value && focused ? '/suggest'+query({kind,limit:8}) : null)
   const record = useData<{family?:{label:string};person?:{name:string};event?:{name:string}}>(
     value && !label ? '/'+kind+'/'+enc(value) : null)
   const display = label || record.value?.family?.label || record.value?.person?.name ||
     record.value?.event?.name || value
   const items = data.value ? options(data.value,kind) : []
+  const showResults = !value && focused && (term ? term === input.trim() : true)
   return <div className="picker"><label htmlFor={id}>{value ? '已选' : '检索'}{names[kind]}</label>
-    {value ? <div className="picked" id={id}><span>{display}</span>{clear && <button type="button" onClick={()=>{setInput('');setLabel('');onPick('','')}}>更换</button>}</div>
-      : <input id={id} value={input} onChange={e=>setInput(e.target.value)} placeholder={'输入'+names[kind]+'名称'} maxLength={100}/>}
-    {!value && input.trim() && term === input.trim() && <div className="picker-results">
-      {data.error && <p role="alert">{data.error}</p>}{data.loading && <p>检索中…</p>}
+    {value ? <div className="picked" id={id}><span>{display}</span>{clear && <button type="button" onClick={()=>{setInput('');setLabel('');setFocused(false);onPick('','')}}>更换</button>}</div>
+      : <input id={id} value={input} onChange={e=>setInput(e.target.value)} onFocus={()=>setFocused(true)}
+          onBlur={()=>window.setTimeout(()=>setFocused(false),150)}
+          placeholder={'输入'+names[kind]+'名称，或点击看推荐'} maxLength={100}/>}
+    {showResults && <div className="picker-results" onMouseDown={e=>e.preventDefault()}>
+      {data.error && <p role="alert">{data.error}</p>}{data.loading && <p>{input.trim()?'检索中…':'正在读取推荐…'}</p>}
       {data.value && !items.length && <p>没有匹配条目</p>}
-      {items.map(item=><button type="button" key={item.id} onClick={()=>{setLabel(item.label);setInput('');onPick(item.id,item.label)}}>
+      {!data.loading && !!items.length && <p className="picker-caption">{input.trim()?'匹配结果':'推荐入口'}</p>}
+      {items.map(item=><button type="button" key={item.id} onClick={()=>{setLabel(item.label);setInput('');setFocused(false);onPick(item.id,item.label)}}>
         <strong>{item.label}</strong><small>{item.extra}</small></button>)}</div>}
   </div>
 }
 export async function loadGroups<T>(paths: string[], signal?: AbortSignal) {
   return Promise.all(paths.map(path => api<T>(path,undefined,signal)))
 }
-

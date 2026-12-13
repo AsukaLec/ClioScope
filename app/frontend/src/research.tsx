@@ -1,7 +1,7 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { enc, query, useData, type Branch, type Event, type Evidence, type Family, type Page, type Person, type Posting, type Relation, type Stats } from './api'
-import { Bars, Breadcrumb, Data, Empty, EvidenceItems, Field, Head, levels, Metrics, number, Pager, percent, Section, Table, Tag, Tier, Warnings, eventHref, familyHref, years, type Column } from './ui'
+import { Bars, Breadcrumb, Data, Empty, EvidenceItems, Field, Guide, Head, levels, Metrics, number, Pager, percent, Section, Table, Tag, Tier, Warnings, eventHref, familyHref, years, type Column } from './ui'
 
 const statsPath = '/stats/overview'
 const familyLink = (f: Pick<Family,'family_id'|'label'>) => <Link to={familyHref(f.family_id)}>{f.label}</Link>
@@ -20,6 +20,11 @@ export function Home() {
         <Link className="button inverse" to="/text">从一段古籍开始</Link></div>
     </div><div className="hero-decoration" aria-hidden="true"><div className="hero-orbit"/><div className="hero-inscription">以<br/>史<br/>为<br/>镜</div><span>史<br/>鏡</span></div></section>
     <Data state={stats}>{s=><Metrics items={[[ '收录家族',number(s.families)],['入库人物',number(s.persons)],['策展事件',number(s.events)],['文本证据',number(s.text_evidence)]]}/>}</Data>
+    <Guide title="三条入门路径" steps={[
+      <><strong>查家族</strong>：家族档案 → 苏氏（眉山） → 查看谱系 → 点苏轼 → 仕宦时间线。</>,
+      <><strong>查事件</strong>：事件库 → 乌台诗案 → 直接参与者 / 关联家族 → 角色推演。</>,
+      <><strong>从文本开始</strong>：文本入戏 → 填出处和原文 → 识别候选 → 确认并关联 → 角色推演。</>,
+    ]} example="不知道从哪开始？先点“从一段古籍开始”，再点“填入乌台诗案示例”。"/>
     <div className="two-col">
       <Section title="朝代分布"><Data state={stats}>{s=><Bars items={s.dynasties.map(x=>({label:x.dynasty || '未详',count:x.count}))}/>}</Data></Section>
       <Section title="研究入口"><div className="stack shortcuts">
@@ -60,7 +65,13 @@ export function Families() {
   }
   return <><Head title="家族档案" lead="检索 250 个深挖家族的成员、仕宦与事件证据。">
     <button aria-pressed={!cards} onClick={()=>setCards(false)}>表格</button><button aria-pressed={cards} onClick={()=>setCards(true)}>卡片</button>
-  </Head><form className="filter" onSubmit={apply} key={path.replace(/([?&])page=\d+&?/, '$1')}>
+  </Head><Guide title="怎么用 · 家族档案" steps={[
+    '用家族名、姓氏、籍贯、朝代或层级筛选；核心 30 家的事件证据最完整。',
+    '点家族名进入详情，再切换“成员 / 房支 / 事件 / 证据”。',
+    '事件默认展示“直接参与”；没有直接参与者时，可切到“时间重叠”看候选家族。',
+    '“直接事件”是已登记参与者的事件数，不等于家族全部政治活动。',
+  ]} example="苏氏（眉山） → 查看谱系 → 苏轼 → 仕宦时间线"/>
+    <form className="filter" onSubmit={apply} key={path.replace(/([?&])page=\d+&?/, '$1')}>
     <Field label="家族名、姓氏或籍贯"><input name="q" defaultValue={get('q')} placeholder="如 苏氏、眉山"/></Field>
     <Field label="朝代"><select name="dynasty" defaultValue={get('dynasty')}><option value="">全部</option>
       {stats.value?.dynasties.map(d=><option key={d.dynasty}>{d.dynasty}</option>)}</select></Field>
@@ -106,6 +117,12 @@ function FamilyRecord({id}:{id:string}) {
       <Link className="button" to={'/chronicle'+query({family_id:id})}>家族编年</Link>
       <Link className="button" to={'/compare'+query({ids:id})}>加入对比</Link>
     </Head>
+    <Guide title="这一页怎么读" steps={[
+      '先看“有官员代数 / 中央占比 / 恩荫 / 直接事件”，它们描述的是数据库覆盖，不是家族兴衰的因果结论。',
+      '“成员”按代际排列；“房支”可看某一支的集中度；“事件”有直接参与、网络关联、时间重叠三层。',
+      '时间重叠只表示任职窗口与事件窗口相交，不能据此判断参与。',
+      '要追溯单个人物，点姓名进入人物档案；要串起一支，点“查看谱系”。',
+    ]} example="苏氏（眉山）：59 人、26 位官员、12 代有官、直接事件 13"/>
     <Metrics items={[[ '人物',number(d.family.n_persons)],['官员',number(d.family.n_officials)],['有官员代数',number(d.family.n_generations_with_official)],
       ['中央占比',percent(d.family.central_share)],['恩荫',percent(d.metric_quality?.yin_status==='missing'?null:d.family.yin_share)],
       ['亲属荐举',number(d.family.kin_recommend)],['同时任官峰值',number(d.family.co_tenure_max)],['直接事件',number(d.event_counts.direct)]]}/>
@@ -144,7 +161,14 @@ export function Events() {
     new FormData(e.currentTarget).forEach((v,k)=>{if(v)next.set(k,String(v))})
     setParams(next)
   }
-  return <><Head title="事件库" lead="查看策展事件、直接参与者和家族关联。"/><form className="filter" onSubmit={apply}>
+  return <><Head title="事件库" lead="查看策展事件、直接参与者和家族关联。"/>
+    <Guide title="怎么用 · 事件库" steps={[
+      '按事件名、地点、领域、朝代或年份筛选；也可以只看有无直接参与者。',
+      '点事件进入详情，查看直接参与者、关联家族和文本证据。',
+      '没有直接参与者的事件，仍可看“网络关联”和“时间重叠”候选；后者不等于参与。',
+      '从事件详情可直接进入“角色推演”或“罗生门”。',
+    ]} example="乌台诗案 → 直接参与者 9 人 → 角色推演"/>
+    <form className="filter" onSubmit={apply}>
     <Field label="事件或地点"><input name="q" defaultValue={params.get('q') || ''} placeholder="如 乌台诗案"/></Field>
     <Field label="领域"><select name="domain" defaultValue={params.get('domain') || ''}><option value="">全部</option>
       {filters.value?.domains.map(x=><option key={x.domain}>{x.domain}</option>)}</select></Field>
@@ -156,7 +180,8 @@ export function Events() {
     <button className="primary">应用筛选</button>
   </form><Data state={state}>{d=><><Table items={d.items} itemKey={e=>e.event_id} columns={[
     ['事件',eventLink],['领域',e=>e.domain],['类型',e=>e.event_type],['时间',e=>years(e.start_year,e.end_year)],
-    ['地点',e=>e.place || '—'],['关联家族',e=>number(e.family_count)],['直接参与者',e=>number(e.participant_count)]]}/>
+    ['地点',e=>e.place || '—'],['关联家族',e=>number(e.family_count)],['直接参与者',e=>number(e.participant_count)],
+    ['时间重叠候选',e=>number(e.temporal_count)]]}/>
     <Pager data={d} onPage={p=>{const next=new URLSearchParams(params);next.set('page',String(p));setParams(next)}}/></>}</Data></>
 }
 type Participant = Person & { role:string; role_weight:number; certainty:number; evidence:string }
@@ -166,16 +191,30 @@ export function EventDetail() {
   const {id=''} = useParams()
   const state = useData<EventDetailData>('/events/'+enc(id))
   const [level,setLevel] = useState<Level>('direct')
+  useEffect(()=>{
+    if(state.value && !state.value.participants.length) {
+      if(state.value.families.temporal.length) setLevel('temporal')
+      else if(state.value.families.network.length) setLevel('network')
+    }
+  },[state.value])
   return <><Breadcrumb to="/events">事件库</Breadcrumb><Data state={state}>{d=><>
     <Head title={d.event.name} lead={[d.event.domain,years(d.event.start_year,d.event.end_year),d.event.place].filter(Boolean).join(' · ')}>
       <Link className="button primary" to={'/inference'+query({event_id:id})}>角色推演</Link>
       <Link className="button" to={'/roshomon'+query({event_id:id})}>多视角</Link>
-    </Head><div className="paper reading"><p>{d.event.description}</p>{d.event.significance && <p>{d.event.significance}</p>}
+    </Head><Guide title="这一页怎么读" steps={[
+      '“直接参与者”来自 event_participant，是有名有姓的参与记录，但未必覆盖所有参与者。',
+      '“关联家族”分三层：直接参与、网络关联、时间重叠。没有直接参与者时，页面会优先打开“时间重叠”候选。',
+      '时间重叠只说明家族成员的任职窗口与事件时间相交，不等于参与；请把它当线索，不要当下结论。',
+      '点家族可进入家族详情，点人物可进入人物档案，再沿证据追到原文。',
+    ]} example="乌台诗案：直接参与者 9 人；关联家族可按三层切换"/>
+    <div className="paper reading"><p>{d.event.description}</p>{d.event.significance && <p>{d.event.significance}</p>}
       {!!d.sources.length && <p className="muted">资料来源 · {d.sources.join('、')}</p>}</div>
     <Section title="直接参与者">{d.participants.length?<div className="card-grid">{d.participants.map(p=><article className="paper" key={p.person_id+'-'+p.role}>
       <h3>{p.family_id?personLink(p):p.name}</h3><Tag value="direct">{p.role}</Tag>
       <p>{p.evidence}</p><small>角色权重 {percent(p.role_weight)} · 确定性 {percent(p.certainty)}</small>
-    </article>)}</div>:<Empty>事件库暂未记录直接参与者。</Empty>}</Section>
+    </article>)}</div>:<div className="empty-guide"><Empty>未收录明确的直接参与者。</Empty>
+      <p>这不等于无人参与，只说明事件参与者表没有登记。可以查看下方向“时间重叠”候选家族：它表示家族成员的任职窗口与事件时间窗相交，可能提供线索，但不能当作参与证据。</p>
+      {!!d.families.temporal.length && <button className="primary" onClick={()=>setLevel('temporal')}>查看 {d.families.temporal.length} 个时间重叠候选</button>}</div>}</Section>
     <Section title="关联家族"><Warnings items={d.warnings}/><LevelTabs active={level} onPick={setLevel}
       counts={{direct:d.families.direct.length,network:d.families.network.length,temporal:d.families.temporal.length}}/>
       <Table items={d.families[level]} itemKey={f=>f.family_id} columns={[[ '家族',familyLink],['朝代',f=>f.dynasty],
@@ -192,9 +231,19 @@ export function Persons() {
   const [params,setParams] = useSearchParams()
   const term=params.get('q') || ''
   const state=useData<{persons:Person[]}>(term?'/search'+query({q:term}):null)
-  return <><Head title="人物检索" lead="按姓名查找人物档案，使用家族和人物编号区分同名。"/><form className="filter" onSubmit={e=>{e.preventDefault();setParams({q:String(new FormData(e.currentTarget).get('q')).trim()})}}>
-    <Field label="人物姓名"><input name="q" defaultValue={term} placeholder="如 苏轼、李晟" maxLength={100}/></Field>
-    <button className="primary">检索</button></form>{!term && <Empty>输入姓名开始检索。</Empty>}<Data state={state}>{d=><Table items={d.persons}
+  return <><Head title="人物检索" lead="按姓名查找人物档案，使用家族和人物编号区分同名。"/>
+    <Guide title="怎么用 · 人物检索" steps={[
+      '输入姓名、别名或人物编号，例如“苏轼”“苏东坡”“3767”。',
+      '同名人物会用家族和编号区分；先确认家族，再打开档案。',
+      '进入档案后可看仕宦时间线、入仕记录、人物关系、事件和文本证据。',
+      '从人物档案可直接发起“人物对谈”，或打开关系网络。',
+    ]} example="苏轼 / 苏东坡 → 3767 → 仕宦时间线 → 人物对谈"/>
+    <form className="filter" onSubmit={e=>{e.preventDefault();setParams({q:String(new FormData(e.currentTarget).get('q')).trim()})}}>
+      <Field label="人物姓名"><input name="q" defaultValue={term} placeholder="如 苏轼、李晟" maxLength={100}/></Field>
+      <button className="primary">检索</button></form>
+    <div className="source-suggestions" aria-label="人物示例">{['苏轼','李晟','苏辙','王安石'].map(name=>
+      <button type="button" key={name} onClick={()=>setParams({q:name})}>{name}</button>)}</div>
+    {!term && <Empty>输入姓名开始检索。</Empty>}<Data state={state}>{d=><Table items={d.persons}
     itemKey={(p,i)=>p.person_id+'-'+i} columns={[[ '人物',personLink],['编号',p=>p.person_id],['家族',p=>p.family_label],['朝代',p=>p.dynasty]]}/>}</Data></>
 }
 export function PersonDetail() {
@@ -218,7 +267,13 @@ function PersonRecord({id}:{id:string}) {
     <Head title={d.person.name} lead={[d.person.dynasty_label,d.person.addr,d.person.generation==null?'代际未详':'第 '+d.person.generation+' 代',d.branch?.label].filter(Boolean).join(' · ')}>
       <Link className="button" to={familyHref(d.family.family_id)}>{d.family.label}</Link>
       <Link className="button primary" to={'/dialogue'+query({person_id:id})}>人物对谈</Link>
-    </Head><Warnings items={d.warnings}/>
+    </Head><Guide title="这一页怎么读" steps={[
+      '先看“仕宦时间线”：可切换实质任职、任职轨道和中央/地方。',
+      '“入仕记录”说明入仕方式，恩荫会单独标出；“人物关系”可进入关系网络。',
+      '事件按直接参与、网络关联、时间重叠分层；时间重叠不是参与。',
+      '“文本证据”里的 E 编号可以打开原文侧栏。',
+    ]} example="苏轼：仕宦时间线 → 事件 → 人物对谈"/>
+    <Warnings items={d.warnings}/>
     <Section title="仕宦时间线"><div className="filter"><Field label="任职范围"><select value={String(non)} onChange={e=>{setNon(e.target.value==='true');setPage(1)}}>
       <option value="false">实质任职</option><option value="true">含赠官与荣誉职</option></select></Field>
       <Field label="任职轨道"><select value={track} onChange={e=>{setTrack(e.target.value);setPage(1)}}><option value="">全部</option>
@@ -242,4 +297,3 @@ function PersonRecord({id}:{id:string}) {
     <Section title="文本证据"><EvidenceItems items={d.evidence}/></Section>
   </>}</Data></>
 }
-

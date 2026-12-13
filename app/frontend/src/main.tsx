@@ -5,7 +5,7 @@ import { query, useData, type Search } from './api'
 import { About, Compare, Consort, Quality } from './analysis-pages'
 import { EventDetail, Events, Families, FamilyDetail, Home, PersonDetail, Persons } from './research'
 import { Narrative, Studio, TextEntry, type Task } from './stories'
-import { Data, Empty, EvidenceContext, EvidenceRail, Head, Section, eventHref, familyHref } from './ui'
+import { Data, Empty, EvidenceContext, EvidenceRail, Guide, Head, Section, eventHref, familyHref } from './ui'
 import './styles.css'
 
 const Tree = lazy(async()=>({default:(await import('./graphs')).Tree}))
@@ -25,6 +25,11 @@ function SearchPage() {
   const term=params.get('q') || ''
   const state=useData<Search>(term?'/search'+query({q:term}):null)
   return <><Head title="全局检索" lead={term?'检索词 · '+term:'在顶部输入人物、家族、事件或官职。'}/>
+    <Guide title="怎么用 · 全局检索" steps={[
+      '在顶部搜索框输入家族名、人物名、事件名或官职；简繁和常见别名会一起匹配。',
+      '结果分成家族、人物、事件和官职四栏；人物结果用家族和编号区分同名。',
+      '想按条件筛选，去“家族档案”或“事件库”；想做叙事，从结果点进人物/事件再进入叙事页。',
+    ]} example="搜索“苏轼” → 人物 3767 → 事件 / 对谈"/>
     <Data state={state}>{d=><div className="two-col search-results">
       <Section title="家族">{d.families.length?<ul>{d.families.map(f=><li key={f.family_id}><Link to={familyHref(f.family_id)}>{f.label}</Link> · {f.dynasty}</li>)}</ul>:<Empty/>}</Section>
       <Section title="人物">{d.persons.length?<ul>{d.persons.map((p,i)=><li key={p.person_id+'-'+i}>
@@ -78,4 +83,3 @@ function Shell() {
 createRoot(document.getElementById('root')!).render(
   <BrowserRouter future={{v7_startTransition:true,v7_relativeSplatPath:true}}><Shell/></BrowserRouter>
 )
-

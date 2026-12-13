@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { query, save, useData, type Count, type Event, type Family, type Page } from './api'
-import { Bars, Data, Empty, Field, Head, Metrics, Pager, Picker, Section, Table, Tier, Warnings, eventHref, familyHref, number, percent, quotes, tiers } from './ui'
+import { Bars, Data, Empty, Field, Guide, Head, Metrics, Pager, Picker, Section, Table, Tier, Warnings, eventHref, familyHref, number, percent, quotes, tiers } from './ui'
 
 const familyLink=(f:Pick<Family,'family_id'|'label'>)=><Link to={familyHref(f.family_id)}>{f.label}</Link>
 const measures = {
@@ -22,6 +22,11 @@ export function Compare() {
   const [selection,setSelection]=useState<Record<string,string>>({})
   const initial=useData<{family:Family}>(ids[0]?'/families/'+encodeURIComponent(ids[0]):null)
   return <><Head title="家族对比" lead="选取 2–4 个家族并排查阅规模、仕宦与证据覆盖。"/>
+    <Guide title="怎么用 · 家族对比" steps={[
+      '在“检索家族”输入框点一下，会看到核心家族的推荐列表；也可输入名称搜索。',
+      '选 2–4 个家族，表格会并排显示人物、官员、代数、中央占比、恩荫和事件覆盖。',
+      '“指标分布”可以切换指标，看几个家族的相对位置；样本小，不做显著性推断。',
+    ]} example="苏氏（眉山） vs 韩氏（安阳） → 比较中央占比与恩荫"/>
     <div className="chips">{ids.map(id=><span className="selection" key={id}>
       {selection[id] ?? state.value?.items.find(x=>x.family_id===id)?.label ?? (initial.value?.family.family_id===id?initial.value.family.label:id)}
       <button aria-label={'移除家族 '+id} onClick={()=>setParams({ids:ids.filter(x=>x!==id).join(',')})}>×</button></span>)}</div>
@@ -52,6 +57,11 @@ export function Consort() {
   const [cohort,setCohort]=useState<Cohort>('tang_non_consort')
   const [weighted,setWeighted]=useState(false)
   return <><Head title="外戚与仕宦" lead="唐代核心家族中的外戚和非外戚样本对照。"/>
+    <Guide title="怎么用 · 外戚仪表盘" steps={[
+      '先看外戚样本只有 3 家，任何差异都只能描述，不能做因果或显著性推断。',
+      '选择对照样本（唐代非外戚 / 剔除最大 / 剔除前三），切换是否按官员人数加权。',
+      '看“样本均值”时同时留意 n；n 很小的指标应视为缺失或待补，而不是零。',
+    ]} example="外戚 3 家 vs 唐代非外戚 12 家 → 只在描述层面比较"/>
     <Data state={data}>{d=><><Warnings items={d.warnings}/>
       <Metrics items={[[ '外戚家族',d.summary.consort.n],['唐代非外戚家族',d.summary.tang_non_consort.n],['当前对照样本',d.summary[cohort].n]]}/>
       <div className="filter"><Field label="对照样本"><select value={cohort} onChange={e=>setCohort(e.target.value as Cohort)}>
@@ -96,7 +106,13 @@ export function Quality() {
   return <><Head title="数据质量" lead="查阅证据类型、事件分级、家族覆盖和扩族复核缺口。">
     {state.value && <><button onClick={()=>exportQuality(state.value!,'json')}>导出 JSON</button>
       <button onClick={()=>exportQuality(state.value!,'csv')}>扩族 CSV</button></>}
-  </Head><Data state={state}>{d=><><Warnings items={d.warnings}/>
+  </Head><Guide title="怎么用 · 数据质量" steps={[
+    '先看“事件关联级别”和“证据类型”，理解直接参与、网络关联、时间重叠的区别。',
+    '“无直接参与者的事件”不是空事件：很多事件还能从家族成员的任职与时间窗找到候选线索。',
+    '扩族家的“事件复核”只到语境关联；不要把它和核心 30 家的直接参与同等级比较。',
+    '需要进一步核对时，点事件或家族进入详情，查看证据和关联级别。',
+  ]} example="乌台诗案：有直接参与者；另一些事件只有时间重叠候选"/>
+    <Data state={state}>{d=><><Warnings items={d.warnings}/>
     <Metrics items={d.tiers.map(x=>[tiers[x.tier] ?? x.tier,number(x.count)])}/>
     <div className="two-col"><Section title="证据类型"><Bars items={d.evidence.map(x=>({label:quotes[x.quote_type] ?? x.quote_type,count:x.count}))}/></Section>
       <Section title="事件关联级别"><Bars items={d.events.map(x=>({label:x.level,count:x.count}))}/></Section></div>
@@ -110,8 +126,10 @@ export function Quality() {
     <Data state={gaps}>{d=><><Table items={d.items} itemKey={x=>x.family_id} columns={[
       ['家族',familyLink],['层级',x=><Tier family={x}/>],['整理',x=>x.n_curated],['年谱',x=>x.n_chronology],
       ['通用',x=>x.n_generic],['直接事件',x=>x.n_direct_events],['说明',x=>x.reason]]}/><Pager data={d} onPage={setPage}/></>}</Data></Section>
-  <Section title="暂未收录直接参与者的事件"><Data state={events}>{d=><><Table items={d.items} itemKey={x=>x.event_id} columns={[
-    ['事件',x=><Link to={eventHref(x.event_id)}>{x.name}</Link>],['领域',x=>x.domain],['关联家族数',x=>number(x.family_count)]]}/>
+  <Section title="无直接参与者的事件 · 时间重叠候选"><p className="muted">这些事件没有登记直接参与者，但可以看家族成员任职与事件时间窗的候选重叠；它不等于参与。</p>
+    <Data state={events}>{d=><><Table items={d.items} itemKey={x=>x.event_id} columns={[
+    ['事件',x=><Link to={eventHref(x.event_id)}>{x.name}</Link>],['领域',x=>x.domain],['关联家族数',x=>number(x.family_count)],
+    ['网络候选',x=>number(x.network_count)],['时间重叠候选',x=>number(x.temporal_count)]]}/>
     <Pager data={d} onPage={setEventPage}/></>}</Data></Section>
   </>
 }
@@ -120,8 +138,10 @@ export function About() {
   return <><Head title="关于史镜" lead="家族研究与历史叙事工作台。"/>
     <div className="paper reading"><h2>资料口径</h2><p>档案查询使用交接包中的研究数据库，人物、家族与事件使用原始记录编号。</p>
       <p>直接参与来自参与者记录，网络关联来自关系路径，时间重叠表示任职窗口相交。年谱条目可能跨越多句或多年。</p>
+      <h2>研究路径</h2><p>查家族：家族档案 → 家族详情 → 谱系 / 成员 / 房支 / 事件 / 证据。查人物：人物检索 → 人物档案 → 仕宦时间线 / 关系 / 事件。查事件：事件库 → 事件详情 → 直接参与者 / 关联家族 / 文本证据。</p>
+      <h2>叙事路径</h2><p>从一段古籍开始：文本入戏 → 填写出处和原文 → 识别候选 → 确认并关联 → 角色推演。也可以从事件详情直接进入角色推演或多视角；每个叙事页都有“填入示例”。</p>
+      <h2>从哪里开始</h2><p>第一次使用，建议打开“文本入戏”，填写《宋史·苏轼传》，点“填入乌台诗案示例”，再依次识别、关联、推演。这样能一次看到人物、事件、证据和三种叙事标签。</p>
       <h2>叙事标签</h2><p>有据条目附数据库引用；推测带置信度；虚构内容标明架空。</p>
       <p>无 DeepSeek 密钥时，叙事由本地模板生成。外戚样本为三家，仅用于描述性比较。</p>
     </div></>
 }
-

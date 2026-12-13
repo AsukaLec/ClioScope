@@ -145,8 +145,22 @@ blockquote{margin:.5rem 0;padding:.55rem .75rem;border-left:2px solid #bbac92;ba
 .picker-results button{display:block;text-align:left;width:100%;border:0;border-bottom:1px solid var(--border);border-radius:0}
 .picker-results button small{display:block}
 .picker-results p{padding:.5rem}
+.picker-results .picker-caption{font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding:.4rem .55rem .25rem}
 .picked{background:#fffdf8;border:1px solid var(--border);border-radius:5px;display:flex;align-items:center;justify-content:space-between;gap:.5rem;padding-left:.55rem}
 .picked button{min-height:36px;border:0;border-left:1px solid var(--border);border-radius:0}
+.guide{border-left:3px solid #9a7a4d}
+.guide summary{color:#6e4e2d}
+.guide ol{margin:.55rem 0 0 1.1rem;padding:0;display:grid;gap:.3rem}
+.guide li{line-height:1.65}
+.guide-example{display:grid;grid-template-columns:auto minmax(0,1fr);gap:.55rem;align-items:start;background:#f7f0e4;border-radius:5px;padding:.55rem .65rem}
+.guide-example span{font-size:.75rem;letter-spacing:.08em;color:var(--red);font-weight:700}
+.guide-example p{margin:0;color:#5b4a37}
+.intake-note{display:flex;flex-wrap:wrap;gap:.4rem .8rem;align-items:center;color:var(--muted);font-size:.9rem}
+.intake-note strong{color:var(--ink)}
+.source-suggestions{display:flex;flex-wrap:wrap;gap:.35rem}
+.source-suggestions button{font-size:.85rem;min-height:30px}
+.empty-guide{display:grid;gap:.7rem}
+.empty-guide h3{margin:0}
 .graph-shell{background:#fbf6eb;border:1px solid var(--border);border-radius:7px;overflow:hidden;min-width:0}
 .graph-tools{padding:.5rem;border-bottom:1px solid var(--border)}
 .graph{width:100%;height:clamp(300px,55vh,560px);background:radial-gradient(#bba78a66 .75px,transparent .75px) 0 0/16px 16px}
@@ -181,4 +195,3 @@ details>*+*{margin-top:.65rem}
   .page-head{align-items:flex-start}.filter .field{min-width:0}.table-scroll{max-width:100%}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important}}
-

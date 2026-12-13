@@ -81,6 +81,7 @@ export interface Branch {
 export interface Event {
   event_id: string; name: string; domain: string; start_year: number | null; end_year: number | null;
   place?: string; event_type?: string; family_count?: number; participant_count?: number;
+  network_count?: number; temporal_count?: number;
   description?: string; significance?: string; level?: string; review_note?: string; role?: string;
   label?: string; family_id?: string
 }
@@ -102,4 +103,3 @@ export type ClaimType = 'fact' | 'inference' | 'fiction'
 export interface Claim { text: string; type: ClaimType; confidence: number | null; evidence_ids: string[] }
 export interface Cast extends Person { role: string; role_type: string; confidence: number; evidence_ids: string[]; alternatives: string[] }
 export interface Story { title: string; mode: Mode; narrative: string; summary: string; claims: Claim[]; cast: Cast[]; warnings: string[] }
-

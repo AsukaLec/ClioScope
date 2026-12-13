@@ -271,6 +271,8 @@ def person_detail(pid: int):
 
 EVENT_LIST = """SELECT e.event_id,e.name,e.event_type,e.domain,e.scale,e.start_year,e.end_year,e.place,
  (SELECT COUNT(*) FROM family_event fe WHERE fe.event_id=e.event_id) AS family_count,
+ (SELECT COUNT(*) FROM family_event fe WHERE fe.event_id=e.event_id AND fe.level='网络关联') AS network_count,
+ (SELECT COUNT(*) FROM family_event fe WHERE fe.event_id=e.event_id AND fe.level='时间重叠') AS temporal_count,
  (SELECT COUNT(DISTINCT p.person_id) FROM event_participant p WHERE p.event_id=e.event_id) AS participant_count
  FROM event e"""
 @api.get("/events")
@@ -322,6 +324,24 @@ def event_detail(eid: str):
                 evidence=rows("SELECT * FROM text_evidence WHERE event_id=? ORDER BY evidence_id",(eid,)),
                 sources=[r["source"] for r in rows("SELECT source FROM event_source WHERE event_id=? ORDER BY source",(eid,))],
                 counts={key+"_families":len(value) for key,value in groups.items()}, warnings=[EVENT_WARNING])
+
+@api.get("/suggest")
+def suggest(kind: Literal["families","persons","events"], limit: int = Query(8, ge=1, le=20)):
+    """Small curated entry set so empty pickers are still discoverable."""
+    if kind == "families":
+        items = rows(FAMILY + " WHERE q.tier='core' ORDER BY q.core_rank, f.family_id LIMIT ?", (limit,))
+    elif kind == "events":
+        items = rows(EVENT_LIST + " ORDER BY participant_count DESC, family_count DESC, e.start_year, e.event_id LIMIT ?", (limit,))
+    else:
+        items = rows("""SELECT m.person_id,m.name,m.family_id,f.label AS family_label,f.dynasty
+                        FROM family_member m JOIN family f USING(family_id)
+                        WHERE m.is_official=1 AND m.person_id IN (SELECT person_id FROM event_participant)
+                        GROUP BY m.person_id,m.name,m.family_id,f.label,f.dynasty
+                        ORDER BY (SELECT COUNT(*) FROM event_participant p WHERE p.person_id=m.person_id) DESC,
+                                 m.person_id LIMIT ?""", (limit,))
+    return dict(families=items if kind == "families" else [],
+                persons=items if kind == "persons" else [],
+                events=items if kind == "events" else [], offices=[])
 
 @api.get("/search")
 def search(q: str = Query("",max_length=100)):
@@ -408,4 +428,3 @@ def consort():
     return dict(items=items,summary=dict(consort=summary([x for x in items if x["consort"]]),
                  tang_non_consort=summary(non),exclude_largest=summary(non[1:]),exclude_top3=summary(non[3:])),
                 warnings=[SAMPLE_WARNING,"加权以有实质任职人数为权重，缺失值排除。"])
-
