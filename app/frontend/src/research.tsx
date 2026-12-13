@@ -86,7 +86,9 @@ export function Families() {
     <Field label="排序"><select name="sort" defaultValue={get('sort') || 'quality'}>{Object.entries({quality:'质量分',officials:'官员数',persons:'人物数',generations:'代数',central_share:'中央占比',yin_share:'恩荫',direct_events:'直接事件',events:'事件数'}).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></Field>
     <Field label="方向"><select name="order" defaultValue={get('order') || 'desc'}><option value="desc">从高到低</option><option value="asc">从低到高</option></select></Field>
     <button className="primary">应用筛选</button><button type="button" onClick={()=>setParams({})}>清除</button>
-  </form><Data state={state}>{d=><>{cards?<FamilyCards items={d.items}/>:<Table items={d.items} columns={familyColumns} itemKey={f=>f.family_id}/>}
+  </form><div className="source-suggestions" aria-label="家族示例">{['苏氏','韩氏','李氏'].map(name=>
+    <button type="button" key={name} onClick={()=>setParams({q:name})}>{name}</button>)}</div>
+  <Data state={state}>{d=><>{cards?<FamilyCards items={d.items}/>:<Table items={d.items} columns={familyColumns} itemKey={f=>f.family_id}/>}
     <Pager data={d} onPage={p=>setParams(prev=>{const next=new URLSearchParams(prev);next.set('page',String(p));return next})}/></>}</Data></>
 }
 
@@ -178,7 +180,9 @@ export function Events() {
     <Field label="结束年"><input name="end_year" type="number" defaultValue={params.get('end_year') || ''}/></Field>
     <Field label="直接参与者"><select name="has_participants" defaultValue={params.get('has_participants') || ''}><option value="">不限</option><option value="true">有</option><option value="false">无</option></select></Field>
     <button className="primary">应用筛选</button>
-  </form><Data state={state}>{d=><><Table items={d.items} itemKey={e=>e.event_id} columns={[
+  </form><div className="source-suggestions" aria-label="事件示例">{['乌台诗案','熙宁变法','安史之乱'].map(name=>
+    <button type="button" key={name} onClick={()=>setParams({q:name})}>{name}</button>)}</div>
+  <Data state={state}>{d=><><Table items={d.items} itemKey={e=>e.event_id} columns={[
     ['事件',eventLink],['领域',e=>e.domain],['类型',e=>e.event_type],['时间',e=>years(e.start_year,e.end_year)],
     ['地点',e=>e.place || '—'],['关联家族',e=>number(e.family_count)],['直接参与者',e=>number(e.participant_count)],
     ['时间重叠候选',e=>number(e.temporal_count)]]}/>
