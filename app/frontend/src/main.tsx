@@ -5,6 +5,7 @@ import { query, useData, type Search } from './api'
 import { About, Compare, Consort, Quality } from './analysis-pages'
 import { EventDetail, Events, Families, FamilyDetail, Home, PersonDetail, Persons } from './research'
 import { Narrative, Studio, TextEntry, type Task } from './stories'
+import { Method } from './method'
 import { Data, Empty, EvidenceContext, EvidenceRail, Guide, Head, Section, eventHref, familyHref } from './ui'
 import './styles.css'
 
@@ -16,7 +17,7 @@ const groups=[
     ['/network','社会关系'],['/consort','外戚仪表盘']]},
   {title:'叙事',items:[['/text','文本入戏'],['/inference','角色推演'],['/roshomon','罗生门'],['/dialogue','人物对谈'],
     ['/chronicle','家族编年'],['/counterfactual','如果线'],['/studio','创作工坊']]},
-  {title:'档案说明',items:[['/quality','数据质量'],['/about','关于史镜']]},
+  {title:'档案说明',items:[['/method','方法与案例'],['/quality','数据质量'],['/about','关于史镜']]},
 ]
 const tasks:Task[]=['inference','roshomon','dialogue','chronicle','counterfactual','scene']
 
@@ -73,6 +74,7 @@ function Shell() {
       <Route path="/compare" element={<Compare/>}/><Route path="/network" element={<Network/>}/><Route path="/consort" element={<Consort/>}/>
       <Route path="/text" element={<TextEntry/>}/>{tasks.map(task=><Route key={task} path={'/'+task} element={<Narrative key={task} task={task}/>}/>)}
       <Route path="/studio" element={<Studio/>}/><Route path="/quality" element={<Quality/>}/><Route path="/about" element={<About/>}/>
+      <Route path="/method" element={<Method/>}/>
       <Route path="*" element={<><Head title="页面未找到"/><Link className="button" to="/">返回总览</Link></>}/>
     </Routes></Suspense></main></div>
     <nav className="mobile-tabs" aria-label="快捷导航">{[['/','总览'],['/families','家族'],['/events','事件'],['/text','入戏']].map(([href,label])=>

@@ -28,6 +28,7 @@ export function Home() {
     <div className="two-col">
       <Section title="朝代分布"><Data state={stats}>{s=><Bars items={s.dynasties.map(x=>({label:x.dynasty || '未详',count:x.count}))}/>}</Data></Section>
       <Section title="研究入口"><div className="stack shortcuts">
+        <Link to="/method"><span><strong>方法与案例</strong><small>先看处理思路，再打开两个事件样例</small></span><b>↗</b></Link>
         <Link to="/inference"><span><strong>事件角色推演</strong><small>从事件记录检索角色与证据</small></span><b>↗</b></Link>
         <Link to="/families?tier=core"><span><strong>家族谱系</strong><small>从家族档案进入代际与房支</small></span><b>↗</b></Link>
         <Link to="/consort"><span><strong>外戚仪表盘</strong><small>查看唐代核心样本的描述性对照</small></span><b>↗</b></Link>
