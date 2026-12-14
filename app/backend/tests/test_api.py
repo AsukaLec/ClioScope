@@ -142,6 +142,11 @@ def test_evidence_candidates_are_explicitly_unconfirmed():
     assert {"person_id","evidence_id","source_title","quote","status"} <= set(candidate)
     assert candidate["status"] == "待确认"
 
+def test_verified_participant_promotion():
+    data = request("GET","/events/E:tang_yongzhen_805").json()
+    assert 3605 in {p["person_id"] for p in data["participants"]}
+    assert any(f["family_id"] == "F:1890a523e1" for f in data["families"]["direct"])
+
 @pytest.mark.parametrize(("task","body"),[
     ("role-inference",dict(mode="inference",event_id=WUTAI,person_id=3767)),
     ("role-inference",dict(mode="evidence",event_id=WUTAI,person_id=3767)),

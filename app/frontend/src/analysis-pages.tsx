@@ -121,7 +121,7 @@ export function Quality() {
         ['年谱 / 全部证据', '1,604 / 2,199'],
       ]}/>
       {stats.value && <p className="muted">快照：{number(stats.value.families)} 家 · {number(stats.value.persons)} 人 · {number(stats.value.events)} 事件 · {number(stats.value.text_evidence)} 条证据。</p>}
-      <p className="muted">这些数字是当前研究库快照，不是历史真实比例。200/250 个事件没有直接参与者，说明“事件—家族”大多只能作为语境关联；唐、宋样本占比高，不应外推到全部朝代。</p>
+      <p className="muted">这些数字是当前研究库快照，不是历史真实比例。{events.value ? number(events.value.total) : '—'}/250 个事件没有直接参与者，说明“事件—家族”大多只能作为语境关联；唐、宋样本占比高，不应外推到全部朝代。</p>
     </Section>
     <Data state={state}>{d=><><Warnings items={d.warnings}/>
     <Metrics items={d.tiers.map(x=>[tiers[x.tier] ?? x.tier,number(x.count)])}/>

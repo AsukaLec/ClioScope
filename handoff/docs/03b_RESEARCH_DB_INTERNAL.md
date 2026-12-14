@@ -28,10 +28,10 @@ python prototype/scripts/build_subfamilies.py
 | `family_member` | 24,387 | 250 家父系成员 |
 | `posting` | 34,384 | 成员任职（含实质/非实质标记） |
 | `event` | 250 | 策展事件 |
-| `event_participant` | 140 | 事件直接参与者 |
+| `event_participant` | 146 | 事件直接参与者 |
 | `event_source` | 600 | 事件来源 |
 | `event_keyword` | 872 | 事件关键词 |
-| `family_event` | 11,394 | 家族 × 事件关联（全部，不只 top 8） |
+| `family_event` | 11,395 | 家族 × 事件关联（全部，不只 top 8） |
 | `family_domain` | 1,372 | 家族 × 领域汇总 |
 | `assoc_edge` | 22,915 | 家族成员社会关系边 |
 | `marriage_edge` | 1,161 | 配偶边（来自 `KIN_DATA` 的 W/H 码） |
@@ -74,7 +74,7 @@ python prototype/scripts/build_subfamilies.py
 ### `event` + `event_participant` + `event_source` + `event_keyword`
 
 - `event`：250 个事件的元数据（领域、类型、起止年、地点、描述、意义）；
-- `event_participant`：目前 140 条；其中 28 条来自 `event_participants_extra.json`，用于把核心家族与具体事件直接连起来；仍有大量事件是“语境事件”，没有直接人物；
+- `event_participant`：目前 146 条；其中 28 条来自 `event_participants_extra.json`，另有 6 条来自 `verified_participants_2026-12-14.json` 的文献复核；仍有大量事件是“语境事件”，没有直接人物；
 - `event_source`/`event_keyword`：来源与关键词，便于日后接文本证据。
 
 ### `family_event`
@@ -117,8 +117,8 @@ python prototype/scripts/build_subfamilies.py
 
 核心 30 家的 2,198 条家族 × 事件关联逐条分级：
 
-- `direct_confirmed` 92 条：有 `event_participant` 记录；
-- `network_only` 238 条：只有社会关系路径；
+- `direct_confirmed` 93 条：有 `event_participant` 记录；
+- `network_only` 237 条：只有社会关系路径；
 - `temporal_only` 1,868 条：只有任职窗口与事件窗口重叠，明确不视为参与。
 
 `review_note` 记录理由，`v_core_event_review` 提供可查询视图。阶段 3 的核心事件审计以此表为准。
