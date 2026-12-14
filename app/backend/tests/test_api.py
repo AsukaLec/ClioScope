@@ -191,6 +191,14 @@ def test_provider_output_whitelist():
     assert "伪造史料" not in data["narrative"]
     assert any("证据包之外" in warning for warning in data["warnings"])
 
+def test_fiction_story_has_substance(monkeypatch):
+    monkeypatch.delenv("DEEPSEEK_API_KEY",raising=False)
+    response = request("POST","/narrative/scene",json={"mode":"fiction","event_id":WUTAI,"scene_goal":"黄州江边夜谈"})
+    assert response.status_code == 200
+    data = response.json()
+    assert len(data["claims"]) >= 3
+    assert sum(len(c["text"]) for c in data["claims"]) >= 300
+
 def test_provider_retries_invalid_output(monkeypatch):
     body = Story(mode="inference",event_id=WUTAI,person_id=3767,focus="政治")
     candidate = mock("role-inference",body,build_bundle("role-inference",body))

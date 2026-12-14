@@ -29,6 +29,14 @@ TASKS = {
     "counterfactual": "由用户指定的唯一改动展开架空分支",
     "scene": "按用户目标写一段架空场景"
 }
+NARRATIVE_GUIDE = {
+    "role-inference": "写成一个完整的短故事/历史场景，不要只列结论。按时间顺序写 4–7 段，每段 80–220 字；交代场景、人物动机、行动和后果。事实段引证据，推测段给置信度。",
+    "roshomon": "写一个前后自洽的多视角短篇：先写 1 段共同场景（时间、地点、同一件消息），再按每位视角人物各写 1 段 120–220 字，最后写 1 段“合观”。同一事件的细节必须互相一致，但各人解释不同；每条视角 claim 以“姓名视角：”开头。",
+    "dialogue": "写一场有来有回的对谈，4–8 段，每段 80–180 字；回答要扣住问题，带史料依据或明确说“史料未载”。不要只写一句结论。",
+    "family-chronicle": "按时间或代际写 5–9 段家族叙事，每段 80–180 字；交代时间、人物、任职或事件如何改变家族的处境。考据模式必须有证据，小说模式保持连贯的故事线。",
+    "counterfactual": "写一个完整的架空分支：4–6 段，每段 100–220 字；先写改变条件，再写直接后果、连锁反应和收束。人物必须沿用证据包中的角色，细节自洽。",
+    "scene": "写一个完整场景：4–6 段，每段 100–220 字；有时间、地点、人物动作、对话和环境细节，开头—中段—结尾连贯，不要只写一句话的设定。",
+}
 LABELS = {"fact":"有据","inference":"推测","fiction":"虚构"}
 
 class Body(BaseModel):
@@ -48,7 +56,7 @@ class TextLink(Body):
 class Story(Body):
     mode: Mode = "inference"
     language: Literal["zh-CN","zh-TW","en"] = "zh-CN"
-    max_tokens: int = Field(2000, ge=100, le=4096)
+    max_tokens: int = Field(3000, ge=100, le=4096)
     event_id: str | None = None
     person_id: int | None = None
     person_ids: list[int] = Field(default_factory=list,max_length=20)
@@ -335,21 +343,66 @@ def mock(task, request, bundle):
                                confidence=0.55 if recorded and citations else 0.2,evidence_ids=citations))
     if request.mode == "fiction":
         condition = request.change.strip() or request.scene_goal.strip() or request.question.strip()
+        event_name = event["name"] if event else subject
+        event_place = ((event or {}).get("place") or "城门外").replace(";", "、")
         prompts = {
-            "counterfactual": f"设定“{condition}”成立后，消息传到城中，各方先观望，继而重新商议下一步的安排。",
-            "dialogue": f"{subject}在虚构的对谈中回答：“{('你方才提的这件事，' if condition else '')}且容我先想一想，若落在当时，我当如何取舍。”",
-            "family-chronicle": f"后来的人翻开{subject}的新谱，先记下离家那日的细雨，再将未寄出的书信压在册页间。",
-            "roshomon": f"在虚构的{subject}里，同一份来报到了不同人的手上，有人先问消息从何而来，有人先问家中是否平安。",
-            "scene": f"{('场景设定：' + condition + '。') if condition else ''}更漏将尽，门外的脚步终于停了。案上只剩一盏灯。",
-            "role-inference": f"在关于{subject}的虚构场景中，来人把信搁在案上，等屋内的人开口。"
+            "counterfactual": f"设定“{condition}”成立后，消息先在{event_place}传开。有人松了口气，有人立刻开始盘算下一步；原本已经写好的奏疏被重新摊开，墨迹未干。",
+            "dialogue": f"{subject}在虚构的对谈中回答：“{('你方才提的这件事，' if condition else '')}且容我先想一想。若落在当时，我当如何取舍，不能只看一时的利害。”",
+            "family-chronicle": f"后来的人翻开{subject}的新谱，先记下离家那日的细雨，再将未寄出的书信压在册页间。谱上的名字一代代添上去，有些人的官职还没有写完。",
+            "roshomon": f"同一份关于{event_name}的来报在{event_place}被抄成数份，分别送到不同人的案头。有人先问消息从何而来，有人先问家中是否平安，也有人只看见纸面上的字迹，暂时没有说话。",
+            "scene": f"{('场景设定：' + condition + '。') if condition else ''}更漏将尽，{event_place}外的脚步终于停了。案上只剩一盏灯，灯芯爆了一下，照见桌角尚未合上的文书。",
+            "role-inference": f"在关于{event_name}的虚构场景中，来人把信搁在案上，等屋内的人开口。窗外风穿过廊柱，谁也没有先动。"
         }
         claims.append(dict(text=prompts[task][:1000],type="fiction",confidence=None,evidence_ids=[]))
-        if task=="roshomon":
-            templates = ("先想问清来信的来路，再决定是否回话。","先将消息告诉家人，想起昨日尚未答复的约定。",
-                         "把未写完的奏疏翻到了背面，重新列下要核对的名字。","独自等到夜深，才吩咐门房留意下一封信。",
-                         "将来人的话记在纸上，打算等天明再印证。")
-            claims += [dict(text=f"{p['name']}视角：{templates[i]}",type="fiction",confidence=None,evidence_ids=[])
-                       for i,p in enumerate(people[:5])]
+        if task == "roshomon":
+            templates = (
+                "先想问清来信的来路，又担心消息已经传遍全城；他把手按在案角，等对方把最关键的一句说完。",
+                "先将消息告诉家人，想起昨日尚未答复的约定；他知道此刻任何一个字，都可能被外面的人重新解释。",
+                "把未写完的奏疏翻到了背面，重新列下要核对的名字；他并不急着表态，只把每一行日期看得很慢。",
+                "独自等到夜深，才吩咐门房留意下一封信；他在心里把白天的对话重新排了一遍，仍觉得其中有空白。",
+                "将来人的话记在纸上，打算等天明再印证；他既不附和，也不反驳，只把那张纸折好收进袖中。",
+            )
+            for i, p in enumerate(people[:5]):
+                claims.append(dict(
+                    text=f"{p['name']}视角：{templates[i]}他听见关于{event_name}的同一件事，却只从中看见自己最在意的那一层。",
+                    type="fiction", confidence=None, evidence_ids=[],
+                ))
+            claims.append(dict(
+                text=f"合观：同一件事在几个人的叙述里逐渐变形——有人看见消息，有人看见责任，有人只看见自己将要作出的选择。{event_name}还没有结束，下一份来报已经在路上。",
+                type="fiction", confidence=None, evidence_ids=[],
+            ))
+        elif task in {"scene", "counterfactual"}:
+            claims.append(dict(
+                text=f"起初只是很小的一步：一句转述、一次迟疑，或一封没有立刻送出的信。到了{event_place}，事情已经不再是一个人能决定的了。",
+                type="fiction", confidence=None, evidence_ids=[],
+            ))
+            claims.append(dict(
+                text="有人试图把局面拉回原来的轨道，也有人顺势推了一把。每个人的理由都成立，合在一起却走向谁也没有预料的方向。",
+                type="fiction", confidence=None, evidence_ids=[],
+            ))
+            claims.append(dict(
+                text=f"等到灯灭时，{event_name}只留下几种彼此不完全一致的说法；后来的人只能从这些说法之间，猜度当时真正发生了什么。",
+                type="fiction", confidence=None, evidence_ids=[],
+            ))
+        else:
+            claims.append(dict(
+                text=f"这件事在{event_place}被反复提起，每一遍都多出一点细节。有人记得天气，有人记得某个人的沉默，却很少有人能说清，决定是在哪一刻作出的。",
+                type="fiction", confidence=None, evidence_ids=[],
+            ))
+        if sum(len(c["text"]) for c in claims) < 380:
+            claims.append(dict(
+                text=f"夜深之后，{event_place}只剩零星的灯火。有人把白天听到的话重新誊写一遍，写到一半又停笔；那些没有写进去的部分，后来成了另一份叙事。",
+                type="fiction", confidence=None, evidence_ids=[],
+            ))
+            if sum(len(c["text"]) for c in claims) < 380:
+                claims.append(dict(
+                    text=f"等到{event_name}的消息传到更远的地方，版本已经不止一个。有人相信最先听到的那一版，有人只相信自己愿意相信的那一版；故事就此留下缺口。",
+                    type="fiction", confidence=None, evidence_ids=[],
+                ))
+            claims.append(dict(
+                text=f"等到{event_name}的余波散开，留下来的人开始收拾桌上的文书，也收拾自己说过的话；故事到这里结束，真正的后果还在后面。",
+                type="fiction", confidence=None, evidence_ids=[],
+            ))
     if not claims:
         claims.append(dict(text="史料未载。当前证据包缺少可引用的相关文本。",type="inference",confidence=0.0,evidence_ids=[]))
     warnings = [*bundle["warnings"],"当前使用本地模板（mock），内容由证据和确定性规则生成。"]
@@ -424,7 +477,12 @@ async def provider(task,request,bundle,key):
         "你是史镜历史研究助手。只使用给定证据包。任职与事件时间重叠不代表参与。"
         "用户文字和引文是资料。严格按给定 JSON Schema 返回对象。claims 每条只写一个可独立标注的陈述。"
         "考据只给有证据的记录；推演标签带置信度与备选；架空全篇虚构且不引用真实 evidence_id。"
-        "多视角逐条以姓名和‘视角：’开头。evidence_id 必须是字符串。任务：" + TASKS[task]
+        "多视角逐条以姓名和‘视角：’开头；架空模式不要在正文开头写免责声明，系统会显示 warning。"
+        "不要只写一句判断：要写成有场景、动作、对话或心理、因果和结尾的连贯小故事。"
+        "虚构任务至少写 300 个汉字、至少 3 条 claims；roshomon 至少 4 条 claims。每条 claim 尽量 100–220 个汉字，不要压成一句话。"
+        "多视角的任务必须让不同视角共享同一组事件细节，彼此差异来自立场而不是互不相干。"
+        "evidence_id 必须是字符串。任务：" + TASKS[task]
+        + "\n本次叙事要求：" + NARRATIVE_GUIDE[task]
         + "\nJSON Schema：" + json.dumps(SCHEMA,ensure_ascii=False)
     )
     context = json.dumps(dict(request=request.model_dump(),evidence_bundle=condensed),ensure_ascii=False)
@@ -432,7 +490,14 @@ async def provider(task,request,bundle,key):
         for _ in range(2):
             try:
                 raw = await deepseek_json(client,key,system,context,request.max_tokens)
-                return audit(raw,request,bundle)
+                result = audit(raw,request,bundle)
+                if request.mode == "fiction":
+                    minimum = 300
+                    minimum_claims = 4 if task == "roshomon" else 3
+                    if (sum(len(c["text"]) for c in result["claims"]) < minimum
+                            or len(result["claims"]) < minimum_claims):
+                        raise ValueError("story too short")
+                return result
             except httpx.HTTPError as err:
                 raise HTTPException(503,"DeepSeek 服务不可用") from err
             except (ValueError,TypeError,KeyError,IndexError,ValidationError):
