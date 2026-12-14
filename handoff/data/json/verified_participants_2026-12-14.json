@@ -1,0 +1,65 @@
+{
+  "version": "2026-12-14",
+  "records": [
+    {
+      "event_id": "E:tang_jingyuan_783",
+      "person_id": 33705,
+      "role": "奉天草诏、论政",
+      "role_weight": 0.8,
+      "certainty": 0.85,
+      "evidence_id": 27,
+      "source_title": "《旧唐书·陆贽传》",
+      "evidence": "陆贽在德宗奉天之际草诏、论政，为唐廷财政与政治核心文臣。"
+    },
+    {
+      "event_id": "E:tang_yongzhen_805",
+      "person_id": 3605,
+      "role": "永贞革新参与者",
+      "role_weight": 0.7,
+      "certainty": 0.9,
+      "evidence_id": 26,
+      "source_title": "《旧唐书·柳宗元传》",
+      "evidence": "柳宗元参与永贞革新，失败后贬永州司马。"
+    },
+    {
+      "event_id": "E:song_chanyuan_1005",
+      "person_id": 705,
+      "role": "澶渊朝政参与者",
+      "role_weight": 0.8,
+      "certainty": 0.8,
+      "evidence_id": 41,
+      "source_title": "《宋史·向敏中传》",
+      "evidence": "向敏中在真宗朝任宰相，参与澶渊前后的朝政。"
+    },
+    {
+      "event_id": "E:song_qingyuan_1195",
+      "person_id": 10289,
+      "role": "庆元党禁受打击者",
+      "role_weight": 0.5,
+      "certainty": 0.85,
+      "evidence_id": 42,
+      "source_title": "《宋史·袁燮传》",
+      "evidence": "袁燮为南宋理学名臣，庆元党禁中受打击。"
+    },
+    {
+      "event_id": "E:yuanyou_1085",
+      "person_id": 644,
+      "role": "元祐旧党朝臣",
+      "role_weight": 0.7,
+      "certainty": 0.8,
+      "evidence_id": 12,
+      "source_title": "《宋史·韩忠彦传》",
+      "evidence": "元祐年间，韩忠彦以旧党立场参与朝政。"
+    },
+    {
+      "event_id": "E:yuanyou_1085",
+      "person_id": 7026,
+      "role": "元祐旧党文臣",
+      "role_weight": 0.7,
+      "certainty": 0.85,
+      "evidence_id": 30,
+      "source_title": "《宋史·范祖禹传》",
+      "evidence": "范祖禹参与元祐朝政与《资治通鉴》修撰，属旧党文臣网络。"
+    }
+  ]
+}
