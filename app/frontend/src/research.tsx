@@ -273,7 +273,7 @@ export function EventDetail() {
         ['核对',x=><button onClick={()=>toggleReview('tw:'+d.event.event_id+':'+x.person_id)}>
           {reviewed['tw:'+d.event.event_id+':'+x.person_id]?'已核对':'标记'}</button>],
       ]}/></Section>}
-    <Section title="关联家族"><Warnings items={d.warnings}/><LevelTabs active={level} onPick={x=>{setLevel(x);setShowAll(false)}}
+    <Section title="关联家族"><Warnings items={d.warnings.filter(w=>!/时间重叠只表示/.test(w))}/><LevelTabs active={level} onPick={x=>{setLevel(x);setShowAll(false)}}
       counts={{direct:d.families.direct.length,network:d.families.network.length,temporal:d.families.temporal.length}}/>
       <Table items={showAll?d.families[level]:d.families[level].slice(0,15)} itemKey={f=>f.family_id} columns={[[ '家族',familyLink],['朝代',f=>f.dynasty],
         ['层级',f=><Tier family={f}/>],['最佳重叠年',f=>number(f.best_year)],['最佳任职',f=>f.best_posting || '—'],['关联分',f=>f.score?.toFixed(2) ?? '—']]}/>
