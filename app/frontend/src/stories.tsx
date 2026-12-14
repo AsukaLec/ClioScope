@@ -124,8 +124,8 @@ function technicalWarning(value:string) {
 function cleanClaimText(value:string) {
   return value.replace(/^\s*【[^】]{1,20}】\s*/,'').trim()
 }
-function StoryParagraph({claim}:{claim:Claim}) {
-  const text=cleanClaimText(claim.text)
+function StoryParagraph({claim,text:override}:{claim:Claim;text?:string}) {
+  const text=override ?? cleanClaimText(claim.text)
   return <p className={'story-p '+claim.type}>
     <span className={'story-mark '+claim.type}>{labels[claim.type]}</span>
     {claim.type==='inference' && <span className="story-confidence">置信度 {percent(claim.confidence)}</span>}
@@ -136,6 +136,16 @@ function StoryParagraph({claim}:{claim:Claim}) {
 function StoryView({story,task}:{story:Story;task?:Task}) {
   const visible=story.warnings.filter(w=>!technicalWarning(w))
   const voices=task==='roshomon'
+  const voiceRows=story.claims.map(claim=>{
+    const match=cleanClaimText(claim.text).match(/^\s*([^：:]{1,30})视角[：:]\s*/)
+    return {claim,voice:match?.[1]?.trim()||'',text:match?cleanClaimText(claim.text).slice(match[0].length):cleanClaimText(claim.text)}
+  })
+  const sceneRows=voiceRows.filter(x=>!x.voice && !x.text.startsWith('合观'))
+  const reflectionRows=voiceRows.filter(x=>!x.voice && x.text.startsWith('合观'))
+  const grouped=new Map<string,typeof voiceRows>()
+  for (const row of voiceRows.filter(x=>x.voice)) {
+    grouped.set(row.voice,[...(grouped.get(row.voice)||[]),row])
+  }
   return <article className={'story-reader mode-'+story.mode+(voices?' story-voices':'')}>
     <header className="story-head">
       <p className="story-kicker">{task==='counterfactual'?'IF / 分岔之后':task==='roshomon'?'同一事件 · 多种视角':task==='chronicle'?'家族纪年':task==='scene'?'场景':'史料与推演'}</p>
@@ -146,7 +156,12 @@ function StoryView({story,task}:{story:Story;task?:Task}) {
     {!!story.cast.length && <div className="story-cast" aria-label="叙事人物">
       {story.cast.map((p,index)=><span key={p.person_id+'-'+String(index)}><strong>{p.name}</strong>{p.role && <small>{p.role}</small>}</span>)}
     </div>}
-    <div className="story-body">{story.claims.map((c,i)=><StoryParagraph key={i} claim={c}/>)}</div>
+    <div className="story-body">{voices ? <>
+      {!!sceneRows.length && <div className="story-scene">{sceneRows.map((row,i)=><StoryParagraph key={i} claim={row.claim} text={row.text}/>)}</div>}
+      {[...grouped].map(([name,rows])=><section className="story-voice" key={name}>
+        <h3>{name}</h3>{rows.map((row,i)=><StoryParagraph key={i} claim={row.claim} text={row.text}/>)}</section>)}
+      {!!reflectionRows.length && <div className="story-reflection">{reflectionRows.map((row,i)=><StoryParagraph key={i} claim={row.claim} text={row.text}/>)}</div>}
+    </> : story.claims.map((c,i)=><StoryParagraph key={i} claim={c}/>)}</div>
     {!!story.cast.some(p=>p.alternatives.length) && <details className="story-footnotes"><summary>其他可能的解释</summary>
       {story.cast.filter(p=>p.alternatives.length).map(p=><p key={p.person_id}><strong>{p.name}</strong>：{p.alternatives.join('；')}</p>)}</details>}
   </article>

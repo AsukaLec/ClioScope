@@ -172,10 +172,10 @@ details>*+*{margin-top:.65rem}
 .candidate{display:flex;gap:.65rem;align-items:center;padding:.38rem .1rem;border-bottom:1px solid var(--border)}
 .workflow .filter{background:transparent}
 .workflow fieldset>*+*{margin-top:.75rem}
-.claim{background:#fffdf8;border:1px solid var(--border);border-left:3px solid #4a755b;border-radius:6px;padding:.8rem 1rem;margin:.45rem 0}
+.claim{background:transparent;border:0;border-left:2px solid #4a755b;border-radius:0;padding:.6rem .85rem;margin:.45rem 0}
 .claim>*+*{margin-top:.55rem}
 .claim.inference{border-left-style:dashed;border-left-color:#9c722e}
-.claim.fiction{border-left-style:dotted;border-left-color:#805aaa;background:#f8f3fa}
+.claim.fiction{border-left-style:dotted;border-left-color:#805aaa;background:transparent}
 .claim p{white-space:pre-wrap}
 .chat .bubble{margin-left:auto;max-width:85%;width:fit-content;padding:.55rem .9rem;background:#eee0ce;border-radius:8px}
 .search-results ul,.paper ul{padding-left:1.1rem;list-style:disc}
@@ -201,6 +201,14 @@ details>*+*{margin-top:.65rem}
 .story-footnotes{margin-left:4.35rem;color:var(--muted);font-size:.86rem}
 .story-voices .story-body{max-width:52rem}
 .story-voices .story-p{padding-left:4.35rem}
+.story-scene{margin-bottom:1.4rem;padding-bottom:1.25rem;border-bottom:1px solid var(--border)}
+.story-voice{position:relative;margin:0 0 1.25rem;padding:0 0 0 1.1rem;border-left:2px solid #d8c6a8}
+.story-voice h3{margin:0 0 .45rem;color:var(--ink);font-size:1.15rem;letter-spacing:.06em}
+.story-voice .story-p{padding-left:4.1rem}
+.story-reflection{margin-top:1.5rem;padding:1rem 0 0;border-top:1px solid var(--border)}
+.story-reflection .story-p{font-family:var(--serif);font-size:1.08rem}
+.story-voice:nth-of-type(odd){border-left-color:#c6aa80}
+.story-voice:nth-of-type(even){border-left-color:#b7c3b0}
 .branch-hero{margin:1.2rem 0 1.4rem;padding:1.35rem 1.5rem 1.5rem;background:var(--ink);color:#f7f0e4;border-radius:2px}
 .branch-kicker{margin:0 0 .35rem;color:#d9a16b;font-size:.76rem;letter-spacing:.16em}
 .branch-hero h2{max-width:45rem;margin:0 0 1rem;font-size:1.55rem;line-height:1.55;color:#f7f0e4}
