@@ -426,7 +426,7 @@ def assemble(mode,title,cast,claims,warnings):
     VALIDATE.validate(result)
     return result
 
-def audit(raw,request,bundle):
+def audit(raw,request,bundle,task=None):
     VALIDATE.validate(raw)
     allowed = {str(r["evidence_id"]):r for r in bundle["evidence"]}
     people = {p["person_id"]:p for p in bundle["people"]}
@@ -463,6 +463,16 @@ def audit(raw,request,bundle):
                          "evidence_ids":[] if request.mode=="fiction" else citations})
         else:
             warnings.append("模型返回了证据包之外的角色，已移除。")
+    if task == "roshomon":
+        names = {CC.convert(c["name"]) for c in cast}
+        kept = []
+        for claim in claims:
+            match = re.match(r"^\s*([^：:]{1,30})视角[：:]", claim["text"])
+            if match and CC.convert(match.group(1).strip()) not in names:
+                warnings.append("模型返回了未入选视角，已移除。")
+                continue
+            kept.append(claim)
+        claims = kept
     if request.mode=="evidence":
         cast = mock("role-inference" if bundle["event"] else "dialogue",request,bundle)["cast"]
     if not claims:
@@ -490,7 +500,7 @@ async def provider(task,request,bundle,key):
         for _ in range(2):
             try:
                 raw = await deepseek_json(client,key,system,context,request.max_tokens)
-                result = audit(raw,request,bundle)
+                result = audit(raw,request,bundle,task)
                 if request.mode == "fiction":
                     minimum = 300
                     minimum_claims = 4 if task == "roshomon" else 3
