@@ -158,6 +158,8 @@ def test_narrative_contract(task,body,monkeypatch):
     assert response.status_code == 200, response.text
     data = response.json()
     VALIDATE.validate(data)
+    if task == "roshomon":
+        assert all(not c["name"].isdigit() for c in data["cast"])
     bundle = build_bundle(task,Story(**body))
     allowed = {str(e["evidence_id"]) for e in bundle["evidence"]}
     for item in [*data["claims"],*data["cast"]]:

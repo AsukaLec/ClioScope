@@ -240,6 +240,11 @@ def build_bundle(task, request):
             if pid not in available:
                 raise
             people.append(available[pid])
+    # Participants can exist in event_participant without being in one of the
+    # 250 selected family components. Do not turn their numeric ID into a name.
+    named = [p for p in people if p.get("name") and str(p.get("name")) != str(p.get("person_id"))]
+    omitted = len(people) - len(named)
+    people = named
     family_ids = list(dict.fromkeys([x["family_id"] for x in people if x.get("family_id")] +
                                     ([request.family_id] if request.family_id else [])))
     families = [family_record(fid) for fid in family_ids]
@@ -258,6 +263,8 @@ def build_bundle(task, request):
         warnings.append(SAMPLE_WARNING)
     if task == "roshomon" and len(people) < 3:
         warnings.append("可推荐的有名录人物少于三位。可手动选择其他人物视角。")
+    if omitted:
+        warnings.append(f"有 {omitted} 位事件参与者的姓名未入库，已从叙事角色中省略。")
     return dict(event=event, people=people, families=families, branch=branch, history=history,
                 participants=[row for row in direct if row["person_id"] in ids or not ids],
                 links=links, evidence=evidence, warnings=warnings)
