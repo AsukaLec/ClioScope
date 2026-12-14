@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
-import { enc, query, useData, type Branch, type Event, type Evidence, type Family, type Page, type Person, type Posting, type Relation, type Stats } from './api'
+import { enc, query, save, useData, type Branch, type Event, type Evidence, type Family, type Page, type Person, type Posting, type Relation, type Stats } from './api'
 import { Bars, Breadcrumb, Data, Empty, EvidenceItems, Field, Guide, Head, levels, Metrics, number, Pager, percent, Ref, Section, Table, Tag, Tier, Warnings, eventHref, familyHref, years, type Column } from './ui'
 
 const statsPath = '/stats/overview'
@@ -211,6 +211,17 @@ export function EventDetail() {
     const next={...reviewed,[key]:!reviewed[key]}
     setReviewed(next);localStorage.setItem(REVIEW_KEY,JSON.stringify(next))
   }
+  function exportCandidates(d:EventDetailData) {
+    const rows=[
+      ...d.evidence_candidates.map(c=>({type:'文献待确认',event_id:d.event.event_id,person_id:c.person_id,
+        person:c.name,family:c.family_label,source:c.source_title,quote:c.quote,evidence_id:c.evidence_id,
+        reviewed:!!reviewed['ev:'+d.event.event_id+':'+c.person_id]})),
+      ...d.temporal_candidates.map(c=>({type:'时间窗候选',event_id:d.event.event_id,person_id:c.person_id,
+        person:c.name,family:c.family_label,office:c.office,start_year:c.start_year,end_year:c.end_year,
+        overlap:c.overlap,reviewed:!!reviewed['tw:'+d.event.event_id+':'+c.person_id]})),
+    ]
+    save(new Blob([JSON.stringify(rows,null,2)],{type:'application/json'}),'候选核对-'+d.event.event_id+'.json')
+  }
   useEffect(()=>{
     if(state.value && !state.value.participants.length) {
       if(state.value.families.temporal.length) setLevel('temporal')
@@ -235,6 +246,9 @@ export function EventDetail() {
     </article>)}</div>:<div className="empty-guide"><Empty>未收录明确的直接参与者。</Empty>
       <p>这不等于无人参与，只说明事件参与者表没有登记。可以查看下方向“时间重叠”候选家族：它表示家族成员的任职窗口与事件时间窗相交，可能提供线索，但不能当作参与证据。</p>
       {!!d.families.temporal.length && <button className="primary" onClick={()=>setLevel('temporal')}>查看 {d.families.temporal.length} 个时间重叠候选</button>}</div>}</Section>
+    {!d.participants.length && (!!d.evidence_candidates.length || !!d.temporal_candidates.length) && <div className="actions">
+      <button onClick={()=>exportCandidates(d)}>导出候选核对清单</button>
+    </div>}
     {!d.participants.length && !!d.evidence_candidates.length && <Section title="文献提到的关联人物 · 待确认">
       <p className="muted">这些人物在文本证据中与事件同时出现，但 event_participant 没有登记其参与。引用是线索，不是直接参与；需要人工确认角色。</p>
       <div className="card-grid">{d.evidence_candidates.map(c=><article className="paper" key={c.person_id}>
