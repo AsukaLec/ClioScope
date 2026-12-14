@@ -351,6 +351,10 @@ def evidence_candidates(eid, limit=12):
     person in the event context without recording a role. It must not be
     promoted to event_participant automatically.
     """
+    event = event_record(eid)
+    terms = [CC.convert(event["name"])]
+    terms += [CC.convert(r["keyword"]) for r in rows("SELECT keyword FROM event_keyword WHERE event_id=?", (eid,))]
+    terms = [x for x in terms if len(x) >= 2]
     q = """SELECT e.evidence_id,e.person_id,m.name,m.family_id,f.label AS family_label,
                   e.source_title,e.quote,e.quote_type,e.confidence
            FROM text_evidence e
@@ -366,6 +370,10 @@ def evidence_candidates(eid, limit=12):
             continue
         seen.add(row["person_id"])
         quote = (row["quote"] or "").strip()
+        # Only keep evidence that actually names the event or one of its keywords;
+        # a biography entry linked to an event is not enough by itself.
+        if terms and not any(term in CC.convert(quote) for term in terms):
+            continue
         if len(quote) > 360:
             quote = quote[:360].rsplit("。", 1)[0] + "…"
         result.append(dict(row, quote=quote, status="待确认"))
