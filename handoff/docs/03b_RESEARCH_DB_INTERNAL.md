@@ -219,9 +219,9 @@ ORDER BY confidence DESC;
 
 `prototype/scripts/export_research_cypher.py` 从研究库生成：
 
-- `out/research_graph.cypher`（约 21.7 MB，104k+ 行）；
+- `out/research_graph.cypher`（约 25.9 MB，129k 行）；
 - 节点：`Family`（250）、`Person`（成员）、`Event`（250）、`Office`、`TextEvidence`；
-- 关系：`MEMBER_OF`、`POSTED_AS`、`PARTICIPATED_IN`、`FAMILY_EVENT`、`ASSOCIATED_WITH`、`MARRIED_TO`、`EVIDENCED_BY`。
+- 关系：`MEMBER_OF`、`PARENT_OF`（来自 `parent_child`，24,383 条）、`POSTED_AS`、`PARTICIPATED_IN`、`FAMILY_EVENT`、`ASSOCIATED_WITH`、`MARRIED_TO`、`EVIDENCED_BY`。
 
 ```powershell
 python prototype/scripts/export_research_cypher.py

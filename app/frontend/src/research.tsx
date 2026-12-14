@@ -193,13 +193,24 @@ type TemporalCandidate = Person & { family_label:string; dynasty:string; office:
   tier_label?:string|null; central?:number; best_year?:number|null; score?:number; overlap:number }
 type EvidenceCandidate = Person & { family_label:string; evidence_id:number; source_title:string; quote:string;
   quote_type:string; confidence?:number|null; status:string }
-type LinkedFamily = Family & { score:number; level:string; best_year?:number }
+type LinkedFamily = Family & { score:number; level:string; best_year?:number; best_posting?:string }
+const REVIEW_KEY='clioscope-review-v1'
+function readReviews():Record<string,boolean> {
+  try { return JSON.parse(localStorage.getItem(REVIEW_KEY) ?? '{}') as Record<string,boolean> }
+  catch { return {} }
+}
 interface EventDetailData { event:Event; participants:Participant[]; temporal_candidates:TemporalCandidate[];
   evidence_candidates:EvidenceCandidate[]; families:Record<Level,LinkedFamily[]>; evidence:Evidence[]; warnings:string[]; sources:string[] }
 export function EventDetail() {
   const {id=''} = useParams()
   const state = useData<EventDetailData>('/events/'+enc(id))
   const [level,setLevel] = useState<Level>('direct')
+  const [showAll,setShowAll] = useState(false)
+  const [reviewed,setReviewed] = useState<Record<string,boolean>>(readReviews)
+  function toggleReview(key:string) {
+    const next={...reviewed,[key]:!reviewed[key]}
+    setReviewed(next);localStorage.setItem(REVIEW_KEY,JSON.stringify(next))
+  }
   useEffect(()=>{
     if(state.value && !state.value.participants.length) {
       if(state.value.families.temporal.length) setLevel('temporal')
@@ -230,21 +241,27 @@ export function EventDetail() {
         <h3><Link to={'/persons/'+c.person_id}>{c.name}</Link></h3>
         <p>{c.quote}</p>
         <small>{c.family_label} · {c.source_title} · {c.quote_type}</small>
-        <div className="actions"><Ref id={c.evidence_id}/><Tag>{c.status}</Tag></div>
+        <div className="actions"><Ref id={c.evidence_id}/><Tag>{c.status}</Tag>
+          <button onClick={()=>toggleReview('ev:'+d.event.event_id+':'+c.person_id)}>
+            {reviewed['ev:'+d.event.event_id+':'+c.person_id]?'已核对':'标记已核对'}</button></div>
       </article>)}</div></Section>}
     {!d.participants.length && !!d.temporal_candidates.length && <Section title="时间窗人物候选 · 不等于参与">
-      <p className="muted">下列人物来自“时间重叠”家族，且其任职窗口与事件窗口相交；这是检索线索，不是 event_participant 的参与记录。</p>
+      <p className="muted">下列人物来自“时间重叠”家族，且其任职窗口与事件窗口相交；这是检索线索，不是 event_participant 的参与记录。核对状态只保存在本机浏览器，不会写回数据库。</p>
       <Table items={d.temporal_candidates} itemKey={x=>x.person_id} columns={[
         ['人物',x=><Link to={'/persons/'+x.person_id}>{x.name}</Link>],
         ['家族',x=>x.family_label],
         ['任职',x=>x.office],
         ['任职时间',x=>years(x.start_year,x.end_year)],
         ['重叠',x=>percent(x.overlap)],
+        ['核对',x=><button onClick={()=>toggleReview('tw:'+d.event.event_id+':'+x.person_id)}>
+          {reviewed['tw:'+d.event.event_id+':'+x.person_id]?'已核对':'标记'}</button>],
       ]}/></Section>}
-    <Section title="关联家族"><Warnings items={d.warnings}/><LevelTabs active={level} onPick={setLevel}
+    <Section title="关联家族"><Warnings items={d.warnings}/><LevelTabs active={level} onPick={x=>{setLevel(x);setShowAll(false)}}
       counts={{direct:d.families.direct.length,network:d.families.network.length,temporal:d.families.temporal.length}}/>
-      <Table items={d.families[level]} itemKey={f=>f.family_id} columns={[[ '家族',familyLink],['朝代',f=>f.dynasty],
-        ['层级',f=><Tier family={f}/>],['最佳重叠年',f=>number(f.best_year)],['关联分',f=>f.score?.toFixed(2) ?? '—']]}/></Section>
+      <Table items={showAll?d.families[level]:d.families[level].slice(0,15)} itemKey={f=>f.family_id} columns={[[ '家族',familyLink],['朝代',f=>f.dynasty],
+        ['层级',f=><Tier family={f}/>],['最佳重叠年',f=>number(f.best_year)],['最佳任职',f=>f.best_posting || '—'],['关联分',f=>f.score?.toFixed(2) ?? '—']]}/>
+      {d.families[level].length>15 && <div className="actions"><button onClick={()=>setShowAll(x=>!x)}>
+        {showAll?'收起到前 15 家':'显示全部 '+d.families[level].length+' 家'}</button></div>}</Section>
     <Section title="文本证据"><EvidenceItems items={d.evidence}/></Section>
   </>}</Data></>
 }

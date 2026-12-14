@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { query, save, useData, type Count, type Event, type Family, type Page } from './api'
+import { query, save, useData, type Count, type Event, type Family, type Page, type Stats } from './api'
 import { Bars, Data, Empty, Field, Guide, Head, Metrics, Pager, Picker, Section, Table, Tier, Warnings, eventHref, familyHref, number, percent, quotes, tiers } from './ui'
 
 const familyLink=(f:Pick<Family,'family_id'|'label'>)=><Link to={familyHref(f.family_id)}>{f.label}</Link>
@@ -98,6 +98,7 @@ function exportQuality(data:QualityData, kind:'json'|'csv') {
 }
 export function Quality() {
   const state=useData<QualityData>('/quality/overview')
+  const stats=useData<Stats>('/stats/overview')
   const [page,setPage]=useState(1)
   const [eventPage,setEventPage]=useState(1)
   const [tier,setTier]=useState('')
@@ -112,6 +113,16 @@ export function Quality() {
     '扩族家的“事件复核”只到语境关联；不要把它和核心 30 家的直接参与同等级比较。',
     '需要进一步核对时，点事件或家族进入详情，查看证据和关联级别。',
   ]} example="乌台诗案：有直接参与者；另一些事件只有时间重叠候选"/>
+    <Section title="覆盖与偏差提示">
+      <Metrics items={[
+        ['无直接参与者事件',events.value ? number(events.value.total) : '读取中'],
+        ['核心 / 储备 / 候选', '30 / 56 / 164'],
+        ['唐 / 宋家族', '166 / 71'],
+        ['年谱 / 全部证据', '1,604 / 2,199'],
+      ]}/>
+      {stats.value && <p className="muted">快照：{number(stats.value.families)} 家 · {number(stats.value.persons)} 人 · {number(stats.value.events)} 事件 · {number(stats.value.text_evidence)} 条证据。</p>}
+      <p className="muted">这些数字是当前研究库快照，不是历史真实比例。200/250 个事件没有直接参与者，说明“事件—家族”大多只能作为语境关联；唐、宋样本占比高，不应外推到全部朝代。</p>
+    </Section>
     <Data state={state}>{d=><><Warnings items={d.warnings}/>
     <Metrics items={d.tiers.map(x=>[tiers[x.tier] ?? x.tier,number(x.count)])}/>
     <div className="two-col"><Section title="证据类型"><Bars items={d.evidence.map(x=>({label:quotes[x.quote_type] ?? x.quote_type,count:x.count}))}/></Section>
