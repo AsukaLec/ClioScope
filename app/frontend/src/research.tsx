@@ -13,11 +13,12 @@ export function Home() {
   const core = useData<Page<Family>>('/families?tier=core&sort=rank&order=asc&page_size=30')
   const [all,setAll] = useState(false)
   return <>
-    <section className="hero"><div className="hero-copy"><p className="eyeline">历史家族与事件档案</p>
+    <section className="hero"><div className="hero-copy"><p className="eyeline">CLIOSCOPE · 历史家族与事件档案</p>
       <h1>史镜</h1><p className="hero-sub">从家族世系，读进历史现场。</p>
       <p className="hero-description">沿着人物、仕宦与史料查阅历史，再从证据出发，推演事件中的不同视角。</p>
       <div className="actions"><Link className="button primary" to="/families">查阅家族 <span>↗</span></Link>
-        <Link className="button inverse" to="/text">从一段古籍开始</Link></div>
+        <Link className="button inverse" to="/text">从一段古籍开始</Link>
+        <Link className="button inverse" to="/method">方法与案例</Link></div>
     </div><div className="hero-decoration" aria-hidden="true"><div className="hero-orbit"/><div className="hero-inscription">以<br/>史<br/>为<br/>镜</div><span>史<br/>鏡</span></div></section>
     <Data state={stats}>{s=><Metrics items={[[ '收录家族',number(s.families)],['入库人物',number(s.persons)],['策展事件',number(s.events)],['文本证据',number(s.text_evidence)]]}/>}</Data>
     <Guide title="三条入门路径" steps={[
@@ -207,6 +208,7 @@ export function EventDetail() {
   const state = useData<EventDetailData>('/events/'+enc(id))
   const [level,setLevel] = useState<Level>('direct')
   const [showAll,setShowAll] = useState(false)
+  const [evidenceLimit,setEvidenceLimit] = useState(3)
   const [reviewed,setReviewed] = useState<Record<string,boolean>>(readReviews)
   function toggleReview(key:string) {
     const next={...reviewed,[key]:!reviewed[key]}
@@ -277,7 +279,10 @@ export function EventDetail() {
         ['层级',f=><Tier family={f}/>],['最佳重叠年',f=>number(f.best_year)],['最佳任职',f=>f.best_posting || '—'],['关联分',f=>f.score?.toFixed(2) ?? '—']]}/>
       {d.families[level].length>15 && <div className="actions"><button onClick={()=>setShowAll(x=>!x)}>
         {showAll?'收起到前 15 家':'显示全部 '+d.families[level].length+' 家'}</button></div>}</Section>
-    <Section title="文本证据"><EvidenceItems items={d.evidence}/></Section>
+    <Section title="文本证据" action={d.evidence.length>3 ? <button onClick={()=>setEvidenceLimit(x=>x===3?d.evidence.length:3)}>
+      {evidenceLimit===3?'展开全部 '+d.evidence.length+' 条':'收起到前 3 条'}</button> : undefined}>
+      <EvidenceItems items={d.evidence.slice(0,evidenceLimit)}/>
+    </Section>
   </>}</Data></>
 }
 

@@ -25,7 +25,7 @@ app/.venv/Scripts/python.exe -m uvicorn app.backend.main:app --host 127.0.0.1 --
 
 执行后打开 [史镜首页](http://127.0.0.1:8000/) 或 [API 文档](http://127.0.0.1:8000/docs)。Linux 或 macOS 将虚拟环境的解释器路径换成 `app/.venv/bin/python`。压缩包包含前端构建产物，直接演示只需安装 Python 依赖。
 
-若要使用真实模型，将 `app/.env.example` 复制为 `app/.env`，填写 `DEEPSEEK_API_KEY` 后重启服务。默认使用本地模板，可完成演示与引用核验。已在开发环境用真实 Key 验证 `text/parse` 与 `role-inference`；其余叙事端点仍建议逐项 smoke，Key 不随包分发。
+若要使用真实模型，将 `app/.env.example` 复制为 `app/.env`，填写 `DEEPSEEK_API_KEY` 后重启服务。默认使用本地模板，可完成演示与引用核验。当前模型名仍为 `deepseek-flash`，2026-12-14 起服务端版本为 DeepSeek-V4.1-Flash-1214；已用真实 Key 验证六种叙事接口和文本抽取，Key 不随包分发。
 
 ## 五分钟演示路线
 
