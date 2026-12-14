@@ -179,6 +179,37 @@ details>*+*{margin-top:.65rem}
 .claim p{white-space:pre-wrap}
 .chat .bubble{margin-left:auto;max-width:85%;width:fit-content;padding:.55rem .9rem;background:#eee0ce;border-radius:8px}
 .search-results ul,.paper ul{padding-left:1.1rem;list-style:disc}
+.story-reader{margin:1.3rem 0 1.6rem;padding:0 0 .6rem;border-top:2px solid var(--ink);}
+.story-head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.2rem 1rem;align-items:start;padding:1.1rem 0 .9rem;border-bottom:1px solid var(--border)}
+.story-head h2{margin:0;font-size:1.65rem;letter-spacing:.06em}
+.story-kicker{grid-column:1/-1;margin:0;color:var(--red);font-size:.76rem;letter-spacing:.14em;text-transform:uppercase}
+.story-cast{display:flex;flex-wrap:wrap;gap:.45rem 1rem;padding:.75rem 0;border-bottom:1px solid var(--border);color:var(--muted);font-size:.88rem}
+.story-cast span{display:inline-flex;align-items:baseline;gap:.35rem}
+.story-cast strong{color:var(--ink);font-weight:600}
+.story-cast small{font-size:.78rem}
+.story-body{max-width:46rem;margin:1.25rem auto 0;padding:0 1rem}
+.story-p{position:relative;margin:0 0 1.25rem;padding-left:4.35rem;font-size:1.06rem;line-height:1.95;white-space:normal}
+.story-mark{position:absolute;left:0;top:.42rem;width:3.1rem;text-align:center;font-size:.7rem;letter-spacing:.08em;font-weight:700;color:var(--muted)}
+.story-mark.fact{color:var(--sage)}
+.story-mark.inference{color:#8a5a1c}
+.story-mark.fiction{color:#76508a}
+.story-confidence{display:block;margin:-.2rem 0 .25rem;color:var(--muted);font-size:.75rem}
+.story-p.fact{padding-top:.05rem}
+.story-p.inference{background:linear-gradient(90deg,#b8832b12,transparent 20%)}
+.story-p.fiction{color:#3f3445}
+.story-refs{display:inline-flex;gap:.25rem;margin-left:.35rem;vertical-align:middle}
+.story-footnotes{margin-left:4.35rem;color:var(--muted);font-size:.86rem}
+.story-voices .story-body{max-width:52rem}
+.story-voices .story-p{padding-left:4.35rem}
+.branch-hero{margin:1.2rem 0 1.4rem;padding:1.35rem 1.5rem 1.5rem;background:var(--ink);color:#f7f0e4;border-radius:2px}
+.branch-kicker{margin:0 0 .35rem;color:#d9a16b;font-size:.76rem;letter-spacing:.16em}
+.branch-hero h2{max-width:45rem;margin:0 0 1rem;font-size:1.55rem;line-height:1.55;color:#f7f0e4}
+.branch-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:1.2rem;padding-top:1rem;border-top:1px solid #ffffff42}
+.branch-label{display:block;margin-bottom:.35rem;color:#d9a16b;font-size:.72rem;letter-spacing:.1em}
+.branch-origin h3{margin:.1rem 0 .35rem;color:#f7f0e4;font-size:1rem}
+.branch-origin p{color:#d8cdbb;font-size:.9rem;line-height:1.7}
+.branch-offshoot p{margin:0;color:#fff8eb;font-size:1.05rem;line-height:1.8}
+.branch-offshoot{position:relative;padding-left:1rem;border-left:2px solid #d9a16b}
 @media(max-width:850px){.layout{grid-template-columns:145px minmax(0,1fr)}.hero{min-height:300px}.graph-layout:has(.node-details){grid-template-columns:minmax(0,1fr)}}
 @media(max-width:680px){
   :root{--header:58px}.topbar{padding:0 .7rem;gap:.45rem}.brand small{display:none}.brand strong{font-size:1.15rem}.brand-row,.brand{gap:.35rem}
@@ -192,6 +223,9 @@ details>*+*{margin-top:.65rem}
   .hero{grid-template-columns:minmax(0,1fr);padding:1.4rem;min-height:auto}.hero-decoration{display:none}
   .two-col{grid-template-columns:minmax(0,1fr)}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
   .timeline li{grid-template-columns:1fr;gap:.1rem}.paper,.notice,.empty{padding:.8rem}
+  .story-body{padding:0}.story-p{padding-left:0;padding-top:1.15rem}.story-mark{position:static;display:inline-block;width:auto;margin-right:.5rem;vertical-align:middle}
+  .story-head{grid-template-columns:minmax(0,1fr)}.story-head h2{font-size:1.35rem}.story-head>.tag{justify-self:start}
+  .story-footnotes{margin-left:0}.branch-grid{grid-template-columns:minmax(0,1fr)}.branch-hero{padding:1rem}
   .page-head{align-items:flex-start}.filter .field{min-width:0}.table-scroll{max-width:100%}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important}}

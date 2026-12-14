@@ -118,29 +118,38 @@ function draftStory(story:Story) {
   setDrafts([item,...drafts()].slice(0,24))
   return item.id
 }
-function ClaimCard({claim}:{claim:Claim}) {
-  return <article className={'claim '+claim.type}>
-    <div className="actions"><Tag value={claim.type}>{labels[claim.type]}</Tag>
-      {claim.type==='inference' && <small>置信度 {percent(claim.confidence)}</small>}</div>
-    <p>{claim.text}</p>
-    <div className="actions">{claim.evidence_ids.map(id=><Ref id={id} key={id}/>)}
-      {!claim.evidence_ids.length && claim.type!=='fiction' && <small>未找到直接证据</small>}</div>
-  </article>
+function technicalWarning(value:string) {
+  return /时间重叠|模型返回|证据包之外|已移除|本地模板|mock|未通过叙事协议|服务不可用|未入库|可推荐/.test(value)
+}
+function cleanClaimText(value:string) {
+  return value.replace(/^\s*【[^】]{1,20}】\s*/,'').trim()
+}
+function StoryParagraph({claim}:{claim:Claim}) {
+  const text=cleanClaimText(claim.text)
+  return <p className={'story-p '+claim.type}>
+    <span className={'story-mark '+claim.type}>{labels[claim.type]}</span>
+    {claim.type==='inference' && <span className="story-confidence">置信度 {percent(claim.confidence)}</span>}
+    <span className="story-text">{text}</span>
+    {!!claim.evidence_ids.length && <span className="story-refs">{claim.evidence_ids.map(id=><Ref id={id} key={id}/>)}</span>}
+  </p>
 }
 function StoryView({story,task}:{story:Story;task?:Task}) {
-  const perspective=(person:Story['cast'][number])=>story.claims.filter(c=>c.text.startsWith(person.name+'视角：') ||
-    c.text.startsWith(person.name+'视角:') || c.type==='fact' && c.evidence_ids.some(id=>person.evidence_ids.includes(id)))
-  const general=task==='roshomon' ? story.claims.filter(c=>!story.cast.some(p=>perspective(p).includes(c))) : story.claims
-  return <Section title={story.title} action={<Tag value={story.mode}>{modes[story.mode]}模式</Tag>}>
-    <Warnings items={story.warnings}/>
-    {!!story.cast.length && <div className="card-grid">{story.cast.map((p,index)=><article className="paper" key={p.person_id+'-'+String(index)}>
-      <h3>{p.name}</h3><p>{p.role}</p>{story.mode!=='fiction' && <small>角色置信度 {percent(p.confidence)}</small>}
-      {!!p.alternatives.length && <ul>{p.alternatives.map(a=><li key={a}>{a}</li>)}</ul>}
-      <div className="actions">{p.evidence_ids.map(id=><Ref id={id} key={id}/>)}</div>
-      {task==='roshomon' && perspective(p).map((claim,i)=><ClaimCard claim={claim} key={i}/>)}
-    </article>)}</div>}
-    <div className="stack">{general.map((c,i)=><ClaimCard key={i} claim={c}/>)}</div>
-  </Section>
+  const visible=story.warnings.filter(w=>!technicalWarning(w))
+  const voices=task==='roshomon'
+  return <article className={'story-reader mode-'+story.mode+(voices?' story-voices':'')}>
+    <header className="story-head">
+      <p className="story-kicker">{task==='counterfactual'?'IF / 分岔之后':task==='roshomon'?'同一事件 · 多种视角':task==='chronicle'?'家族纪年':task==='scene'?'场景':'史料与推演'}</p>
+      <h2>{story.title}</h2>
+      <Tag value={story.mode}>{modes[story.mode]}模式</Tag>
+    </header>
+    {!!visible.length && <Warnings items={visible}/>}
+    {!!story.cast.length && <div className="story-cast" aria-label="叙事人物">
+      {story.cast.map((p,index)=><span key={p.person_id+'-'+String(index)}><strong>{p.name}</strong>{p.role && <small>{p.role}</small>}</span>)}
+    </div>}
+    <div className="story-body">{story.claims.map((c,i)=><StoryParagraph key={i} claim={c}/>)}</div>
+    {!!story.cast.some(p=>p.alternatives.length) && <details className="story-footnotes"><summary>其他可能的解释</summary>
+      {story.cast.filter(p=>p.alternatives.length).map(p=><p key={p.person_id}><strong>{p.name}</strong>：{p.alternatives.join('；')}</p>)}</details>}
+  </article>
 }
 function Waiting() {
   const [seconds,setSeconds]=useState(0)
@@ -263,17 +272,25 @@ export function Narrative({task}:{task:Task}) {
       </div>
       </fieldset>
     </form>
-    {task==='counterfactual' && eventRecord.value && <div className="two-col branches">
-      <section className="paper"><h2>事件档案</h2><p>{eventRecord.value.event.name} · {years(eventRecord.value.event.start_year,eventRecord.value.event.end_year)}</p>
-        <p>{eventRecord.value.event.description}</p></section>
-      <section className="paper"><h2>架空分支</h2><Tag value="fiction">虚构</Tag><p>{story?.summary || '输入一个改动条件以生成分支。'}</p></section>
-    </div>}
+    {task==='counterfactual' && eventRecord.value && <section className="branch-hero">
+      <p className="branch-kicker">分岔点 · IF</p>
+      <h2>{question.trim() ? '如果' + question.trim() : '如果……'}</h2>
+      <div className="branch-grid">
+        <div className="branch-origin"><span className="branch-label">事件档案</span>
+          <h3>{eventRecord.value.event.name} · {years(eventRecord.value.event.start_year,eventRecord.value.event.end_year)}</h3>
+          <p>{eventRecord.value.event.description}</p></div>
+        <div className="branch-offshoot"><span className="branch-label">架空分支 · THEN</span>
+          <p>{story?.summary ? cleanClaimText(story.summary) : '输入一个改动条件，生成这条分岔之后的连锁反应。'}</p></div>
+      </div>
+    </section>}
     {family && task==='chronicle' && <Section title="代际时间线"><Data state={chronicle}>{d=>d.items.length ?
       <ol className="timeline">{d.items.map(g=><li key={g.generation ?? 'unknown'}><time>{years(g.first_year,g.last_year)}</time>
         <div><h3>{g.generation==null?'代际未详':'第 '+g.generation+' 代'}</h3><p>{g.members} 位成员 · 依据人物索引年</p></div>
       </li>)}</ol>:<Empty/>}</Data></Section>}
     {busy && <Waiting/>}{error && <p className="notice error" role="alert">{error}</p>}
-    {story && <>{task!=='dialogue' && <StoryView story={story} task={task}/>}
+    {story && <>{task!=='dialogue' && <StoryView
+      story={task==='counterfactual' && story.claims.length>1 ? {...story,claims:story.claims.slice(1)} : story}
+      task={task}/>}
       <div className="actions">
         <button onClick={()=>exportAs('md')}>导出 Markdown</button><button onClick={()=>exportAs('json')}>导出 JSON</button>
         {draft ? <Link className="button" to={'/studio'+query({draft})}>打开工坊草稿</Link> :
