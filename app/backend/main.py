@@ -30,13 +30,15 @@ def error(status,message):
                                                            "message":message,"details":None}})
 
 # Optional HTTP Basic gate for group-only deployments. Render health checks
-# and CORS preflight are exempt; if either env var is empty the gate is off.
+# and CORS preflight are exempt. The gate is controlled by an explicit switch
+# so credentials can stay in the environment while the site is briefly public.
+AUTH_ENABLED = os.environ.get("APP_BASIC_AUTH_ENABLED", "0").strip().lower() in {"1", "true", "yes", "on"}
 AUTH_USER = os.environ.get("APP_BASIC_AUTH_USER", "").strip()
 AUTH_PASS = os.environ.get("APP_BASIC_AUTH_PASS", "").strip()
 
 @app.middleware("http")
 async def basic_gate(request: Request, call_next):
-    if not AUTH_USER or not AUTH_PASS:
+    if not AUTH_ENABLED or not AUTH_USER or not AUTH_PASS:
         return await call_next(request)
     if request.method == "OPTIONS" or request.url.path == "/api/health":
         return await call_next(request)
@@ -172,4 +174,3 @@ if (DIST / "index.html").is_file():
     @app.get("/{path:path}",include_in_schema=False)
     def frontend(path: str):
         return FileResponse(DIST / "index.html")
-

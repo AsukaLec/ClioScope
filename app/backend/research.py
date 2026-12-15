@@ -22,6 +22,23 @@ Tier = Literal["core", "reserve", "candidate"]
 Level = Literal["direct", "network", "temporal", "all"]
 NonNegative = Annotated[int, Query(ge=0)]
 
+# Participants who are not in the family-member table are stored with a numeric
+# fallback name. These curated display names keep the event page readable while
+# preserving the original person_id for links and audits.
+PARTICIPANT_NAMES = {
+    217: "张方平", 333: "章惇", 1097: "李定", 1309: "吕惠卿", 1483: "舒亶",
+    1647: "蔡确", 1649: "蔡京", 1960: "吴充", 3043: "秦观", 3326: "韩侂胄",
+    3336: "何正臣", 7376: "王诜", 8089: "刘挚", 31222: "杨贵妃", 93104: "李愬",
+    93663: "武则天", 444817: "韦后", 444834: "武承嗣",
+}
+
+def _fix_participant_names(items):
+    for item in items:
+        name = item.get("name")
+        if name is None or str(name) == str(item.get("person_id")):
+            item["name"] = PARTICIPANT_NAMES.get(item.get("person_id"), name)
+    return items
+
 def family_record(fid):
     return required(one("SELECT * FROM family WHERE family_id=?", (fid,)), "family")
 
@@ -226,10 +243,10 @@ def relations(pid: int, type: str | None = None, in_family: bool | None = None,
     return paged(sql + " ORDER BY d.relation_type,d.related_id,d.description", [pid,*args], page, page_size)
 
 def participants(eid):
-    return rows("""SELECT p.*,COALESCE(m.name,CAST(p.person_id AS TEXT)) AS name,m.family_id,f.label AS family_label
+    return _fix_participant_names(rows("""SELECT p.*,COALESCE(m.name,CAST(p.person_id AS TEXT)) AS name,m.family_id,f.label AS family_label
         FROM event_participant p LEFT JOIN family_member m ON m.rowid=(SELECT rowid FROM family_member
         WHERE person_id=p.person_id ORDER BY family_id LIMIT 1) LEFT JOIN family f ON f.family_id=m.family_id
-        WHERE p.event_id=? ORDER BY p.role_weight DESC,p.person_id""", (eid,))
+        WHERE p.event_id=? ORDER BY p.role_weight DESC,p.person_id""", (eid,)))
 
 @api.get("/persons/{pid}/events")
 def person_events(pid: int, page: Page = 1, page_size: Size = 20):
@@ -305,6 +322,7 @@ def event_cast(eid: str, page: Page = 1, page_size: Size = 20):
       WHERE fe.event_id=?1 AND m.is_official=1 AND m.index_year BETWEEN fe.best_year-30 AND fe.best_year+30
         AND NOT EXISTS(SELECT 1 FROM event_participant p WHERE p.event_id=?1 AND p.person_id=m.person_id)
     ) ORDER BY role_weight DESC,person_id,role""",(eid,),page,page_size)
+    result["items"] = _fix_participant_names(result["items"])
     result.update(participants=participants(eid),warnings=[EVENT_WARNING])
     return result
 

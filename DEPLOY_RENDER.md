@@ -51,7 +51,8 @@ Render Web Service
    - 一旦发现异常，在 Render 改 key 或删除 key，然后 Restart/Redeploy。
 
 6. **是否公开**
-   - 已内置可选 HTTP Basic Auth；设置 `APP_BASIC_AUTH_USER` 和 `APP_BASIC_AUTH_PASS` 后生效；
+   - 已内置可选 HTTP Basic Auth；需要同时保留 `APP_BASIC_AUTH_USER`、`APP_BASIC_AUTH_PASS`，并把 `APP_BASIC_AUTH_ENABLED` 设为 `1`（或 `true`）才会启用；
+   - 当前默认 `APP_BASIC_AUTH_ENABLED=false`，用户名与密码变量先保留，后续要恢复访问保护时把开关改为 `true` 并重启服务即可；
    - 任何人拿到 Render URL 都能调用 AI，消耗你的 key；
    - 组内审阅请务必设置 Basic Auth，再把用户名/密码小范围发给组员；
    - 如果要公开，至少保留 Basic Auth + rate limit。
@@ -87,6 +88,7 @@ git push -u origin main
    - `AI_RATE_LIMIT_PER_HOUR` = `60`；
    - `APP_BASIC_AUTH_USER` = 组内用户名；
    - `APP_BASIC_AUTH_PASS` = 组内密码（不要用弱密码）。
+   - `APP_BASIC_AUTH_ENABLED` = `false`（暂不启用登录；恢复保护时改为 `true`）。
 7. Create / Deploy。
 
 如果不用 Blueprint，也可以手动：

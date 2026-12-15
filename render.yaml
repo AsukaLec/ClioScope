@@ -19,3 +19,5 @@ services:
         sync: false
       - key: APP_BASIC_AUTH_PASS
         sync: false
+      - key: APP_BASIC_AUTH_ENABLED
+        value: "false"
