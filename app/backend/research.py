@@ -399,6 +399,108 @@ def evidence_candidates(eid, limit=12):
             break
     return result
 
+EVENT_GRAPH_SPEC = {
+    "E:wutai_1079": {
+        "member_ids": [3762, 3767, 1493, 1760],
+        "posting_person_id": 3767,
+        "posting_ids": [18238, 18155, 18158],
+        "evidence_ids": [1, 795, 1083],
+        "positions": {
+            "event": [1032, 300],
+            "family-F:61b7bf0a79": [104, 365], "family-F:6681fb0279": [104, 626],
+            "person-3762": [300, 64], "person-3767": [330, 300], "person-1493": [330, 505],
+            "person-1097": [790, 98], "person-1483": [954, 50], "person-3336": [1128, 98],
+            "person-1960": [802, 520], "person-217": [970, 612], "person-1760": [330, 642],
+            "person-7376": [1158, 558],
+            "posting-18238": [62, 80], "posting-18155": [62, 170], "posting-18158": [62, 260],
+            "evidence-1": [1432, 126], "evidence-795": [1474, 307], "evidence-1083": [1412, 488],
+        },
+    },
+}
+
+def event_graph(eid):
+    """Event-centred graph layer.
+
+    Only events with an explicit graph spec are populated. The remaining events
+    keep an entry point with available=False so the UI/API contract is stable
+    without inventing graph edges.
+    """
+    e = event_record(eid)
+    spec = EVENT_GRAPH_SPEC.get(eid)
+    if not spec:
+        return dict(event_id=eid, event_name=e["name"], available=False,
+                    message="该事件的交互图谱入口已预留，目前仅完成乌台诗案；后续按同一模板补充。",
+                    nodes=[], edges=[], counts={})
+    event_participants = participants(eid)
+    families = rows("""SELECT fe.family_id,fe.score,f.label FROM family_event fe
+                       JOIN family f USING(family_id)
+                       WHERE fe.event_id=? AND fe.level='直接参与'
+                       ORDER BY fe.score DESC,fe.family_id""", (eid,))
+    family_ids = {f["family_id"] for f in families}
+    members = rows("SELECT person_id,name,family_id,generation FROM family_member WHERE person_id IN (%s)"
+                   % ",".join("?" * len(spec["member_ids"])), tuple(spec["member_ids"]))
+    postings = rows("SELECT id,office,start_year FROM posting WHERE id IN (%s) AND person_id=? ORDER BY start_year,id"
+                    % ",".join("?" * len(spec["posting_ids"])),
+                    (*spec["posting_ids"], spec["posting_person_id"]))
+    evidence = rows("SELECT evidence_id,source_title,year FROM text_evidence WHERE evidence_id IN (%s) AND event_id=?"
+                    % ",".join("?" * len(spec["evidence_ids"])),
+                    (*spec["evidence_ids"], eid))
+    parent_edges = rows("""SELECT parent_id,child_id FROM parent_child
+                           WHERE parent_id IN (%s) AND child_id IN (%s)"""
+                        % (",".join("?" * len(spec["member_ids"])), ",".join("?" * len(spec["member_ids"]))),
+                        (*spec["member_ids"], *spec["member_ids"]))
+    positions = spec["positions"]
+    nodes, edges, node_by_id = [], [], {}
+    def add_node(node_id, label, kind, extra=None):
+        if node_id in node_by_id:
+            if extra:
+                node_by_id[node_id].update(extra)
+            return
+        x, y = positions.get(node_id, [800, 350])
+        node = dict(id=node_id, label=label, type=kind, x=x, y=y, **(extra or {}))
+        node_by_id[node_id] = node
+        nodes.append(node)
+    def add_edge(source, target, label, kind):
+        edges.append(dict(id=f"edge-{len(edges)}", source=source, target=target, label=label, kind=kind))
+    add_node("event", e["name"], "event")
+    for fam in families:
+        add_node(f"family-{fam['family_id']}", fam["label"], "family", {"family_id": fam["family_id"]})
+    for m in members:
+        add_node(f"person-{m['person_id']}", m["name"], "person",
+                 {"person_id": m["person_id"], "family_id": m["family_id"]})
+    for p in event_participants:
+        add_node(f"person-{p['person_id']}", p["name"], "person",
+                 {"person_id": p["person_id"], "family_id": p.get("family_id"), "role": p["role"]})
+    for p in postings:
+        add_node(f"posting-{p['id']}", f"{p['office']}\n{p['start_year'] or '年份未详'}", "posting")
+    for ev in evidence:
+        add_node(f"evidence-{ev['evidence_id']}", (ev["source_title"] or "").replace("cnkgraph", "").strip(),
+                 "evidence", {"evidence_id": ev["evidence_id"]})
+    for m in members:
+        if m["family_id"] in family_ids:
+            add_edge(f"family-{m['family_id']}", f"person-{m['person_id']}", "MEMBER_OF", "member")
+    for edge in parent_edges:
+        add_edge(f"person-{edge['parent_id']}", f"person-{edge['child_id']}", "PARENT_OF", "parent")
+    for p in postings:
+        add_edge(f"person-{spec['posting_person_id']}", f"posting-{p['id']}", "POSTED_AS", "posting")
+    for p in event_participants:
+        add_edge(f"person-{p['person_id']}", "event", p["role"], "part")
+    for fam in families:
+        add_edge(f"family-{fam['family_id']}", "event", f"DIRECT {fam['score']:.2f}", "family-event")
+    for ev in evidence:
+        add_edge(f"evidence-{ev['evidence_id']}", "event", "EVIDENCE_FOR", "evidence")
+    network_count = one("SELECT COUNT(*) AS n FROM family_event WHERE event_id=? AND level='网络关联'", (eid,))["n"]
+    return dict(event_id=eid, event_name=e["name"], available=True,
+                message="以事件为中心：直接参与者、直接家族、关键任职与文本证据；节点可拖动。",
+                nodes=nodes, edges=edges,
+                counts={"participants": len(event_participants), "direct_families": len(families),
+                        "network_families": network_count, "postings": len(postings),
+                        "evidence": len(evidence), "nodes": len(nodes), "edges": len(edges)})
+
+@api.get("/events/{eid}/graph")
+def event_graph_detail(eid: str):
+    return event_graph(eid)
+
 @api.get("/events/{eid}")
 def event_detail(eid: str):
     e = event_record(eid)
@@ -409,7 +511,8 @@ def event_detail(eid: str):
                 temporal_candidates=temporal_candidates(eid),
                 evidence=rows("SELECT * FROM text_evidence WHERE event_id=? ORDER BY evidence_id",(eid,)),
                 sources=[r["source"] for r in rows("SELECT source FROM event_source WHERE event_id=? ORDER BY source",(eid,))],
-                counts={key+"_families":len(value) for key,value in groups.items()}, warnings=[EVENT_WARNING])
+                counts={key+"_families":len(value) for key,value in groups.items()},
+                graph=event_graph(eid), warnings=[EVENT_WARNING])
 
 @api.get("/suggest")
 def suggest(kind: Literal["families","persons","events"], limit: int = Query(8, ge=1, le=20)):

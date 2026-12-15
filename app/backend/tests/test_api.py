@@ -95,6 +95,31 @@ def test_event_level_and_verified_direct_participation():
             assert db.execute("""SELECT 1 FROM event_participant p JOIN family_member m USING(person_id)
               WHERE p.event_id=? AND m.family_id=?""",(WUTAI,family["family_id"])).fetchone()
 
+def test_event_graph_is_event_centred_and_other_events_keep_entry():
+    graph = request("GET",f"/events/{WUTAI}/graph").json()
+    assert graph["available"] is True
+    assert graph["event_id"] == WUTAI and graph["event_name"] == "乌台诗案"
+    assert graph["counts"] == {"participants":9,"direct_families":2,"network_families":48,
+                               "postings":3,"evidence":3,"nodes":19,"edges":23}
+    ids = [n["id"] for n in graph["nodes"]]
+    assert len(ids) == len(set(ids))
+    assert sum(n["type"] == "event" for n in graph["nodes"]) == 1
+    assert sum(n["type"] == "person" for n in graph["nodes"]) == 10
+    assert sum(n["type"] == "family" for n in graph["nodes"]) == 2
+    assert sum(n["type"] == "posting" for n in graph["nodes"]) == 3
+    assert sum(n["type"] == "evidence" for n in graph["nodes"]) == 3
+    assert sum(e["kind"] == "part" for e in graph["edges"]) == 9
+    assert all({"id","label","type","x","y"} <= set(n) for n in graph["nodes"])
+    assert all({"id","source","target","label","kind"} <= set(e) for e in graph["edges"])
+    assert request("GET",f"/events/{WUTAI}").json()["graph"]["available"] is True
+
+    other = request("GET","/events/E:sui_tang_keju_605/graph").json()
+    assert other["available"] is False
+    assert other["nodes"] == [] and other["edges"] == []
+    assert "入口已预留" in other["message"]
+    detail = request("GET","/events/E:sui_tang_keju_605").json()
+    assert detail["graph"]["available"] is False
+
 def test_search_accepts_both_scripts():
     for name in ("苏轼","蘇軾","子瞻"):
         hits = request("GET","/search",params={"q":name}).json()

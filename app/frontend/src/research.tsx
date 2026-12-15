@@ -1,7 +1,10 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { lazy, Suspense, useEffect, useState, type FormEvent } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { enc, query, save, useData, type Branch, type Event, type Evidence, type Family, type Page, type Person, type Posting, type Relation, type Stats } from './api'
 import { Bars, Breadcrumb, Data, Empty, EvidenceItems, Field, Guide, Head, levels, Metrics, number, Pager, percent, Ref, Section, Table, Tag, Tier, Warnings, eventHref, familyHref, years, type Column } from './ui'
+import type { EventGraphData } from './eventgraph'
+
+const EventGraph = lazy(async()=>({default:(await import('./eventgraph')).EventGraph}))
 
 const statsPath = '/stats/overview'
 const familyLink = (f: Pick<Family,'family_id'|'label'>) => <Link to={familyHref(f.family_id)}>{f.label}</Link>
@@ -169,8 +172,9 @@ export function Events() {
     <Guide title="怎么用 · 事件库" steps={[
       '按事件名、地点、领域、朝代或年份筛选；也可以只看有无直接参与者。',
       '点事件进入详情，查看直接参与者、关联家族和文本证据。',
+      '每个事件页底部都有“事件知识图谱”入口；目前乌台诗案已补充可拖动图谱，其他事件入口已预留。',
       '没有直接参与者的事件，仍可看“网络关联”和“时间重叠”候选；后者不等于参与。',
-      '从事件详情可直接进入“角色推演”或“罗生门”。',
+      '从事件详情可直接进入“事件图谱”“角色推演”或“罗生门”。',
     ]} example="乌台诗案 → 直接参与者 9 人 → 角色推演"/>
     <form className="filter" onSubmit={apply}>
     <Field label="事件或地点"><input name="q" defaultValue={params.get('q') || ''} placeholder="如 乌台诗案"/></Field>
@@ -187,7 +191,8 @@ export function Events() {
   <Data state={state}>{d=><><Table items={d.items} itemKey={e=>e.event_id} columns={[
     ['事件',eventLink],['领域',e=>e.domain],['类型',e=>e.event_type],['时间',e=>years(e.start_year,e.end_year)],
     ['地点',e=>e.place || '—'],['关联家族',e=>number(e.family_count)],['直接参与者',e=>number(e.participant_count)],
-    ['时间重叠候选',e=>number(e.temporal_count)]]}/>
+    ['时间重叠候选',e=>number(e.temporal_count)],
+    ['图谱',e=><Link to={eventHref(e.event_id)+'#event-graph'}>事件图谱</Link>]]}/>
     <Pager data={d} onPage={p=>{const next=new URLSearchParams(params);next.set('page',String(p));setParams(next)}}/></>}</Data></>
 }
 type Participant = Person & { role:string; role_weight:number; certainty:number; evidence:string }
@@ -202,7 +207,8 @@ function readReviews():Record<string,boolean> {
   catch { return {} }
 }
 interface EventDetailData { event:Event; participants:Participant[]; temporal_candidates:TemporalCandidate[];
-  evidence_candidates:EvidenceCandidate[]; families:Record<Level,LinkedFamily[]>; evidence:Evidence[]; warnings:string[]; sources:string[] }
+  evidence_candidates:EvidenceCandidate[]; families:Record<Level,LinkedFamily[]>; evidence:Evidence[];
+  graph:EventGraphData; warnings:string[]; sources:string[] }
 export function EventDetail() {
   const {id=''} = useParams()
   const state = useData<EventDetailData>('/events/'+enc(id))
@@ -233,12 +239,14 @@ export function EventDetail() {
   },[state.value])
   return <><Breadcrumb to="/events">事件库</Breadcrumb><Data state={state}>{d=><>
     <Head title={d.event.name} lead={[d.event.domain,years(d.event.start_year,d.event.end_year),d.event.place].filter(Boolean).join(' · ')}>
+      <a className="button" href="#event-graph">事件图谱</a>
       <Link className="button primary" to={'/inference'+query({event_id:id})}>角色推演</Link>
       <Link className="button" to={'/roshomon'+query({event_id:id})}>多视角</Link>
     </Head><Guide title="这一页怎么读" steps={[
       '“直接参与者”来自 event_participant，是有名有姓的参与记录，但未必覆盖所有参与者。',
       '“关联家族”分三层：直接参与、网络关联、时间重叠。没有直接参与者时，页面会优先打开“时间重叠”候选。',
       '时间重叠只说明家族成员的任职窗口与事件时间相交，不等于参与；请把它当线索，不要当下结论。',
+      '页面底部的事件知识图谱以当前事件为中心：乌台诗案已补充可拖动图谱，其他事件保留入口、标注待补充。',
       '点家族可进入家族详情，点人物可进入人物档案，再沿证据追到原文。',
     ]} example="乌台诗案：直接参与者 9 人；关联家族可按三层切换"/>
     <div className="paper reading"><p>{d.event.description}</p>{d.event.significance && <p>{d.event.significance}</p>}
@@ -283,6 +291,18 @@ export function EventDetail() {
       {evidenceLimit===3?'展开全部 '+d.evidence.length+' 条':'收起到前 3 条'}</button> : undefined}>
       <EvidenceItems items={d.evidence.slice(0,evidenceLimit)}/>
     </Section>
+    <div id="event-graph">
+      <Section title="事件知识图谱" action={<Tag value={d.graph.available?'direct':'temporal'}>{d.graph.available?'已补充':'入口已预留'}</Tag>}>
+        <p className="muted">以事件为中心：直接参与者、直接家族、关键任职与文本证据；节点可拖动，画布可缩放。图中只展开有明确记录的关系，不把网络关联或时间重叠画成参与。</p>
+        {d.graph.available
+          ? <Suspense fallback={<div className="empty">正在加载图谱…</div>}><EventGraph data={d.graph}/></Suspense>
+          : <div className="empty-guide"><Empty>该事件的知识图谱尚未补充。</Empty>
+              <p>{d.graph.message}</p>
+              <p className="muted">已收录数据：{d.participants.length} 位直接参与者 · {d.families.direct.length + d.families.network.length + d.families.temporal.length} 家关联家族 · {d.evidence.length} 条文本证据。</p>
+              <Link className="button" to={eventHref('E:wutai_1079')+'#event-graph'}>查看乌台诗案图谱</Link>
+            </div>}
+      </Section>
+    </div>
   </>}</Data></>
 }
 
