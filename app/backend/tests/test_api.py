@@ -120,6 +120,31 @@ def test_event_graph_is_event_centred_and_other_events_keep_entry():
     detail = request("GET","/events/E:sui_tang_keju_605").json()
     assert detail["graph"]["available"] is False
 
+def test_generated_event_graphs_follow_scheme_b():
+    direct = request("GET","/events/E:xining_reform/graph").json()
+    assert direct["available"] is True and direct["mode"] == "direct"
+    assert direct["focus"]
+    assert any(n["id"] == "event" and n["label"] == "熙宁变法" for n in direct["nodes"])
+    assert sum(e["kind"] == "part" for e in direct["edges"]) >= 8
+    assert all(e["kind"] != "candidate" for e in direct["edges"])
+    ids = [n["id"] for n in direct["nodes"]]
+    assert len(ids) == len(set(ids))
+    assert direct["counts"]["nodes"] == len(direct["nodes"])
+    assert direct["counts"]["edges"] == len(direct["edges"])
+
+    evidence = request("GET","/events/E:tang_xuanwu_626/graph").json()
+    assert evidence["available"] is True and evidence["mode"] == "evidence"
+    assert evidence["counts"]["participants"] == 0
+    assert all(e["kind"] != "part" for e in evidence["edges"])
+    assert any(e["kind"] == "evidence" for e in evidence["edges"])
+
+    import json
+    from app.backend.db import DB
+    generated = json.loads((DB.parent / "event_graphs.json").read_text(encoding="utf-8"))
+    assert len(generated["events"]) == 69
+    usage = json.loads((DB.parent / "event_graph_llm_usage.json").read_text(encoding="utf-8"))
+    assert usage["targets"] == 69 and usage["status_counts"].get("ok", 0) == 69
+
 def test_search_accepts_both_scripts():
     for name in ("苏轼","蘇軾","子瞻"):
         hits = request("GET","/search",params={"q":name}).json()

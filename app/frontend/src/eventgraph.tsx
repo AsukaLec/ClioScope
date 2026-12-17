@@ -4,10 +4,12 @@ import cytoscape, { type Core, type ElementDefinition } from 'cytoscape'
 export interface EventGraphNode {
   id: string; label: string; type: 'family' | 'person' | 'event' | 'posting' | 'evidence'
   x?: number; y?: number; person_id?: number; family_id?: string; role?: string; evidence_id?: number
+  candidate?: boolean
 }
 export interface EventGraphEdge { id: string; source: string; target: string; label: string; kind: string }
 export interface EventGraphData {
   event_id: string; event_name: string; available: boolean; message: string
+  mode?: 'direct' | 'evidence'; focus?: string
   nodes: EventGraphNode[]; edges: EventGraphEdge[]; counts: Record<string, number>
 }
 
@@ -26,7 +28,7 @@ export function EventGraph({ data }: { data: EventGraphData }) {
     const elements: ElementDefinition[] = [
       ...data.nodes.map(n => ({
         data: { id: n.id, label: n.label, type: n.type, role: n.role },
-        classes: n.type,
+        classes: n.type + (n.candidate ? ' candidate' : ''),
         position: { x: n.x ?? 800, y: n.y ?? 350 },
       })),
       ...data.edges.map(e => ({
@@ -50,6 +52,7 @@ export function EventGraph({ data }: { data: EventGraphData }) {
         { selector: 'node.event', style: { 'background-color': colors.event, width: 140, height: 62, 'font-family': 'SimSun', 'font-size': 18, shape: 'round-rectangle' }},
         { selector: 'node.posting', style: { 'background-color': colors.posting, width: 108, height: 46, 'font-size': 10.5, shape: 'round-rectangle' }},
         { selector: 'node.evidence', style: { 'background-color': colors.evidence, width: 138, height: 44, 'font-size': 10.5, shape: 'round-rectangle' }},
+        { selector: 'node.candidate', style: { 'border-width': 2, 'border-color': '#c9a25d', 'border-style': 'dashed' }},
         { selector: 'edge', style: {
           label: 'data(label)', width: 1.3, 'line-color': '#b9a68e', 'target-arrow-color': '#b9a68e',
           'target-arrow-shape': 'triangle', 'curve-style': 'bezier', 'control-point-step-size': 20,
@@ -64,6 +67,7 @@ export function EventGraph({ data }: { data: EventGraphData }) {
         { selector: 'edge.part', style: { 'line-color': '#6b8d78', 'target-arrow-color': '#6b8d78' }},
         { selector: 'edge.family-event', style: { 'line-color': '#953b2e', 'target-arrow-color': '#953b2e', width: 2.2 }},
         { selector: 'edge.evidence', style: { 'line-color': '#8b6791', 'target-arrow-color': '#8b6791' }},
+        { selector: 'edge.candidate', style: { 'line-color': '#a8884e', 'target-arrow-color': '#a8884e', 'line-style': 'dashed' }},
         { selector: '.dim', style: { opacity: 0.12 }},
         { selector: ':selected', style: { 'overlay-opacity': 0.12, 'overlay-color': '#953b2e' }},
       ],

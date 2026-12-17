@@ -292,8 +292,14 @@ export function EventDetail() {
       <EvidenceItems items={d.evidence.slice(0,evidenceLimit)}/>
     </Section>
     <div id="event-graph">
-      <Section title="事件知识图谱" action={<Tag value={d.graph.available?'direct':'temporal'}>{d.graph.available?'已补充':'入口已预留'}</Tag>}>
-        <p className="muted">以事件为中心：直接参与者、直接家族、关键任职与文本证据；节点可拖动，画布可缩放。图中只展开有明确记录的关系，不把网络关联或时间重叠画成参与。</p>
+      <Section title="事件知识图谱" action={<Tag value={d.graph.available?(d.graph.mode==='evidence'?'evidence':'direct'):'temporal'}>
+        {d.graph.available?(d.graph.mode==='evidence'?'证据图':'已补充'):'入口已预留'}</Tag>}>
+        <p className="muted">{d.graph.available
+          ? (d.graph.mode==='evidence'
+            ? '该事件没有直接参与者记录；图中展示文献证据与文献候选人物，边标“文献提及”，不写成参与。节点可拖动，画布可缩放。'
+            : '以事件为中心：直接参与者、直接家族、关键任职与文本证据；节点可拖动，画布可缩放。图中只展开有明确记录的关系，不把网络关联或时间重叠画成参与。')
+          : '以事件为中心：直接参与者、直接家族、关键任职与文本证据；节点可拖动，画布可缩放。'}</p>
+        {d.graph.available && d.graph.focus && <p className="muted">图谱焦点：{d.graph.focus}</p>}
         {d.graph.available
           ? <Suspense fallback={<div className="empty">正在加载图谱…</div>}><EventGraph data={d.graph}/></Suspense>
           : <div className="empty-guide"><Empty>该事件的知识图谱尚未补充。</Empty>

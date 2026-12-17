@@ -418,6 +418,16 @@ EVENT_GRAPH_SPEC = {
     },
 }
 
+@lru_cache(maxsize=1)
+def generated_event_graphs():
+    path = DB.parent / "event_graphs.json"
+    if not path.is_file():
+        return {}
+    try:
+        return json.loads(path.read_text(encoding="utf-8")).get("events", {})
+    except (OSError, json.JSONDecodeError):
+        return {}
+
 def event_graph(eid):
     """Event-centred graph layer.
 
@@ -428,8 +438,15 @@ def event_graph(eid):
     e = event_record(eid)
     spec = EVENT_GRAPH_SPEC.get(eid)
     if not spec:
+        generated = generated_event_graphs().get(eid)
+        if generated:
+            return dict(event_id=eid, event_name=e["name"], available=True,
+                        mode=generated.get("mode", "direct"), focus=generated.get("focus", ""),
+                        message="以事件为中心：直接参与者、直接家族、关键任职与文本证据；节点可拖动。",
+                        nodes=generated.get("nodes", []), edges=generated.get("edges", []),
+                        counts=generated.get("counts", {}))
         return dict(event_id=eid, event_name=e["name"], available=False,
-                    message="该事件的交互图谱入口已预留，目前仅完成乌台诗案；后续按同一模板补充。",
+                    message="该事件的交互图谱入口已预留；当前覆盖有直接参与者或事件证据的事件，其余事件待补充。",
                     nodes=[], edges=[], counts={})
     event_participants = participants(eid)
     families = rows("""SELECT fe.family_id,fe.score,f.label FROM family_event fe
@@ -490,7 +507,8 @@ def event_graph(eid):
     for ev in evidence:
         add_edge(f"evidence-{ev['evidence_id']}", "event", "EVIDENCE_FOR", "evidence")
     network_count = one("SELECT COUNT(*) AS n FROM family_event WHERE event_id=? AND level='网络关联'", (eid,))["n"]
-    return dict(event_id=eid, event_name=e["name"], available=True,
+    return dict(event_id=eid, event_name=e["name"], available=True, mode="direct",
+                focus="乌台诗案：弹劾、营救与连坐",
                 message="以事件为中心：直接参与者、直接家族、关键任职与文本证据；节点可拖动。",
                 nodes=nodes, edges=edges,
                 counts={"participants": len(event_participants), "direct_families": len(families),
